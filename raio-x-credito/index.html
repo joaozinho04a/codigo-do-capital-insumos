@@ -1,0 +1,2772 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#080A0D" />
+  <title>Raio-X do Crédito no SCR — Código do Capital</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #080A0D;
+      --surface: #10141C;
+      --surface-2: #161C27;
+      --surface-3: #1D2533;
+      --gold: #EAB651;
+      --gold-soft: #F4D38B;
+      --gold-dim: rgba(234, 182, 81, 0.14);
+      --gold-line: rgba(234, 182, 81, 0.36);
+      --ivory: #F5F1E8;
+      --text-2: #B9C0CC;
+      --muted: #8C929E;
+      --line: rgba(245, 241, 232, 0.09);
+      --green: #3A9D4A;
+      --green-soft: #7EE28E;
+      --green-bg: rgba(58, 157, 74, 0.14);
+      --green-line: rgba(58, 157, 74, 0.36);
+      --red: #E05252;
+      --red-soft: #FF8E8E;
+      --red-bg: rgba(224, 82, 82, 0.14);
+      --red-line: rgba(224, 82, 82, 0.38);
+      --radius: 16px;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      min-height: 100%;
+      background-color: var(--bg);
+      color: var(--ivory);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    body {
+      background-image:
+        radial-gradient(ellipse 100% 340px at 50% -60px, rgba(234, 182, 81, 0.11) 0%, rgba(8, 10, 13, 0) 72%);
+      display: flex;
+      justify-content: center;
+    }
+
+    /* === Mobile-First App Shell === */
+    .app-shell {
+      width: 100%;
+      max-width: 460px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    @media (min-width: 520px) {
+      body {
+        padding: 20px 16px;
+        align-items: flex-start;
+      }
+      .app-shell {
+        background: rgba(11, 14, 20, 0.88);
+        border: 1px solid var(--line);
+        border-radius: 26px;
+        overflow: hidden;
+        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.6);
+      }
+    }
+
+    /* === Compact Sticky Top Bar === */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(8, 10, 13, 0.90);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .topbar-inner {
+      height: 54px;
+      padding: 0 14px;
+      display: grid;
+      grid-template-columns: 40px 1fr auto;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .back-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ivory);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .back-btn:hover {
+      border-color: var(--gold-line);
+      color: var(--gold-soft);
+    }
+
+    .back-btn:active {
+      transform: scale(0.95);
+    }
+
+    .back-btn.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .brand-mini {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .brand-mini img {
+      width: 22px;
+      height: 25px;
+      object-fit: contain;
+    }
+
+    .brand-mini span {
+      font-family: "DM Serif Display", Georgia, serif;
+      font-size: 18px;
+      font-weight: 400;
+      letter-spacing: -0.01em;
+      background: linear-gradient(180deg, #F8DC96 0%, #EAB651 58%, #C99132 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1;
+    }
+
+    .step-pill {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--gold-soft);
+      background: var(--gold-dim);
+      border: 1px solid var(--gold-line);
+      padding: 4px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .progress-rail {
+      height: 3px;
+      width: 100%;
+      background: rgba(245, 241, 232, 0.07);
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 25%;
+      background: linear-gradient(90deg, #C78E2E, var(--gold), #F8DC96);
+      transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* === Main Stage === */
+    .stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 18px 16px 20px;
+    }
+
+    .screen-anim {
+      animation: slideIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* === Quiz Screen === */
+    .q-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .privacy-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--green-soft);
+      background: var(--green-bg);
+      border: 1px solid var(--green-line);
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .q-heading {
+      font-family: "DM Serif Display", Georgia, serif;
+      font-size: 27px;
+      font-weight: 400;
+      line-height: 1.14;
+      letter-spacing: -0.01em;
+      color: var(--ivory);
+      margin-bottom: 8px;
+    }
+
+    .q-heading em {
+      font-style: italic;
+      color: var(--gold);
+    }
+
+    .q-sub {
+      font-size: 13.5px;
+      color: var(--text-2);
+      line-height: 1.45;
+      margin-bottom: 12px;
+    }
+
+    .mode-banner {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: var(--gold-soft);
+      background: rgba(234, 182, 81, 0.13);
+      border: 1px solid var(--gold-line);
+      padding: 6px 11px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+    }
+
+    .single-pill {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-2);
+      background: rgba(245, 241, 232, 0.05);
+      border: 1px solid var(--line);
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .option-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .opt-tile {
+      width: 100%;
+      text-align: left;
+      background: var(--surface);
+      border: 1.5px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px 14px;
+      color: var(--ivory);
+      cursor: pointer;
+      display: grid;
+      grid-template-columns: 38px 1fr 22px;
+      align-items: center;
+      gap: 12px;
+      min-height: 64px;
+      transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+    }
+
+    .opt-tile:hover {
+      background: var(--surface-2);
+      border-color: rgba(234, 182, 81, 0.35);
+    }
+
+    .opt-tile:active {
+      transform: scale(0.985);
+    }
+
+    .opt-tile.selected {
+      background: linear-gradient(135deg, rgba(234, 182, 81, 0.16), rgba(234, 182, 81, 0.05));
+      border-color: var(--gold);
+      box-shadow: 0 6px 20px rgba(234, 182, 81, 0.10);
+    }
+
+    .opt-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: rgba(245, 241, 232, 0.05);
+      border: 1px solid rgba(245, 241, 232, 0.08);
+      color: var(--gold-soft);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .opt-tile.selected .opt-icon {
+      background: rgba(234, 182, 81, 0.22);
+      border-color: var(--gold-line);
+      color: var(--gold);
+    }
+
+    .opt-title {
+      display: block;
+      font-size: 14.5px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--ivory);
+    }
+
+    .opt-desc {
+      display: block;
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--muted);
+      margin-top: 2px;
+      line-height: 1.3;
+    }
+
+    .opt-tile.selected .opt-desc {
+      color: #DFCFA8;
+    }
+
+    /* Checkbox & Radio Indicators */
+    .indicator {
+      width: 22px;
+      height: 22px;
+      border: 2px solid rgba(245, 241, 232, 0.24);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+
+    .indicator.checkbox {
+      border-radius: 6px;
+      border-color: rgba(234, 182, 81, 0.45);
+    }
+
+    .indicator.radio {
+      border-radius: 50%;
+    }
+
+    .opt-tile.selected .indicator.checkbox {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: #080A0D;
+    }
+
+    .opt-tile.selected .indicator.radio {
+      border-color: var(--gold);
+    }
+
+    .opt-tile.selected .indicator.radio::after {
+      content: "";
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--gold);
+    }
+
+    .check-svg {
+      opacity: 0;
+      transform: scale(0.6);
+      transition: all 0.15s ease;
+    }
+
+    .opt-tile.selected .check-svg,
+    .check-item.done .check-svg {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* Sticky Bottom Action Bar (for Multi-Select Step 1) */
+    .bottom-dock {
+      position: sticky;
+      bottom: 0;
+      z-index: 15;
+      padding: 12px 16px calc(14px + var(--safe-bottom));
+      background: linear-gradient(180deg, rgba(8, 10, 13, 0) 0%, rgba(8, 10, 13, 0.96) 28%, #080A0D 100%);
+    }
+
+    .btn-gold {
+      width: 100%;
+      border: none;
+      border-radius: 13px;
+      padding: 15px 18px;
+      background: linear-gradient(180deg, #F3CA6F 0%, #EAB651 55%, #D29A34 100%);
+      color: #080A0D;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+      box-shadow: 0 10px 26px rgba(234, 182, 81, 0.22);
+      transition: transform 0.12s ease, filter 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn-gold:hover:not(:disabled) {
+      filter: brightness(1.05);
+    }
+
+    .btn-gold:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+
+    .btn-gold:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .dock-hint {
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    /* === RESULT VIEW (Mobile-First Compact Dossier + Tabs) === */
+    .verdict-card {
+      background: linear-gradient(165deg, #141A25 0%, #0D1017 100%);
+      border: 1px solid var(--gold-line);
+      border-top: 3.5px solid var(--gold);
+      border-radius: 20px;
+      padding: 18px 16px 16px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+      margin-bottom: 14px;
+    }
+
+    .verdict-card.tone-red {
+      border-color: var(--red-line);
+      border-top-color: var(--red);
+    }
+
+    .verdict-card.tone-green {
+      border-color: var(--green-line);
+      border-top-color: var(--green);
+    }
+
+    .verdict-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .verdict-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid currentColor;
+    }
+
+    .tone-red .verdict-badge { color: var(--red-soft); background: var(--red-bg); }
+    .tone-gold .verdict-badge { color: var(--gold-soft); background: var(--gold-dim); }
+    .tone-green .verdict-badge { color: var(--green-soft); background: var(--green-bg); }
+
+    /* Radial Score Ring */
+    .ring-wrap {
+      position: relative;
+      width: 58px;
+      height: 58px;
+      flex-shrink: 0;
+    }
+
+    .ring-wrap svg {
+      width: 58px;
+      height: 58px;
+      transform: rotate(-90deg);
+    }
+
+    .ring-bg {
+      fill: none;
+      stroke: rgba(245, 241, 232, 0.09);
+      stroke-width: 5;
+    }
+
+    .ring-val {
+      fill: none;
+      stroke-width: 5;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .tone-red .ring-val { stroke: var(--red); }
+    .tone-gold .ring-val { stroke: var(--gold); }
+    .tone-green .ring-val { stroke: var(--green); }
+
+    .ring-num {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+
+    .ring-num strong {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+
+    .tone-red .ring-num strong { color: var(--red-soft); }
+    .tone-gold .ring-num strong { color: var(--gold); }
+    .tone-green .ring-num strong { color: var(--green-soft); }
+
+    .ring-num small {
+      font-size: 8.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .verdict-title {
+      font-family: "DM Serif Display", Georgia, serif;
+      font-size: 24px;
+      font-weight: 400;
+      line-height: 1.15;
+      color: var(--ivory);
+      margin-bottom: 8px;
+    }
+
+    .verdict-summary {
+      font-size: 13.5px;
+      color: #D2D7E2;
+      line-height: 1.5;
+      margin-bottom: 14px;
+    }
+
+    /* 3 Compact Status Chips */
+    .chips-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+      margin-bottom: 14px;
+    }
+
+    .chip {
+      background: rgba(245, 241, 232, 0.035);
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 9px 8px;
+    }
+
+    .chip-k {
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chip-v {
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.2;
+      color: var(--ivory);
+    }
+
+    .chip-v.c-red { color: var(--red-soft); }
+    .chip-v.c-gold { color: var(--gold-soft); }
+    .chip-v.c-green { color: var(--green-soft); }
+
+    /* Context pills showing what the user selected */
+    .selected-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .sel-tag {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-2);
+      background: rgba(245, 241, 232, 0.05);
+      border: 1px solid var(--line);
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    /* === Segmented Mobile Tabs === */
+    .tabs-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      padding: 4px;
+      margin-bottom: 12px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 9px 6px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--surface-3);
+      color: var(--gold-soft);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+    }
+
+    .tab-panel {
+      display: none;
+      animation: slideIn 0.2s ease;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* Inside Tab Cards */
+    .card-box {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      padding: 15px;
+      margin-bottom: 10px;
+    }
+
+    .card-box h3 {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 9px;
+    }
+
+    .card-box p {
+      font-size: 13.5px;
+      color: #D4D9E3;
+      line-height: 1.5;
+    }
+
+    .step-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .step-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 13.5px;
+      color: #E2E6EE;
+      line-height: 1.45;
+    }
+
+    .step-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      background: var(--gold-dim);
+      border: 1px solid var(--gold-line);
+      color: var(--gold);
+      font-size: 11.5px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    /* Interactive Registrato Checklist */
+    .check-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .check-item {
+      width: 100%;
+      text-align: left;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 11px 12px;
+      color: var(--ivory);
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      transition: border-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .check-item.done {
+      border-color: var(--green-line);
+      background: rgba(58, 157, 74, 0.08);
+    }
+
+    .check-box {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      border: 2px solid rgba(245, 241, 232, 0.25);
+      flex-shrink: 0;
+      margin-top: 1px;
+      display: grid;
+      place-items: center;
+      transition: all 0.15s ease;
+    }
+
+    .check-item.done .check-box {
+      background: var(--green);
+      border-color: var(--green);
+      color: #080A0D;
+    }
+
+    .check-item-title {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .check-item.done .check-item-title {
+      text-decoration: line-through;
+      color: var(--green-soft);
+    }
+
+    .check-item-sub {
+      display: block;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+
+    .link-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .link-secondary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-decoration: none;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 11px 13px;
+      color: var(--gold-soft);
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .link-secondary:hover {
+      border-color: var(--gold-line);
+    }
+
+    /* Rules Cheat Sheet */
+    .rules-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .rule-tile {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      padding: 12px;
+    }
+
+    .rule-tile b {
+      display: block;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--gold);
+      letter-spacing: -0.02em;
+      margin-bottom: 3px;
+    }
+
+    .rule-tile span {
+      display: block;
+      font-size: 11.5px;
+      color: var(--text-2);
+      line-height: 1.35;
+    }
+
+    .matrix-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .matrix-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 11px;
+      background: var(--surface-2);
+      border-radius: 10px;
+      font-size: 12.5px;
+      color: var(--ivory);
+    }
+
+    .matrix-pill {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .matrix-pill.in { color: var(--green-soft); background: var(--green-bg); border: 1px solid var(--green-line); }
+    .matrix-pill.warn { color: var(--gold-soft); background: var(--gold-dim); border: 1px solid var(--gold-line); }
+    .matrix-pill.out { color: var(--red-soft); background: var(--red-bg); border: 1px solid var(--red-line); }
+
+    /* Bottom Utility Actions on Result */
+    .save-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .btn-wa {
+      width: 100%;
+      text-decoration: none;
+      background: rgba(37, 211, 102, 0.13);
+      border: 1px solid rgba(37, 211, 102, 0.38);
+      border-radius: 12px;
+      padding: 12px 14px;
+      color: #8CF5B2;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+
+    .btn-wa:hover {
+      background: rgba(37, 211, 102, 0.20);
+    }
+
+    .btn-wa:active {
+      transform: scale(0.985);
+    }
+
+    .util-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-ghost {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 11px 10px;
+      color: var(--ivory);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--gold-line);
+      color: var(--gold-soft);
+    }
+
+    .btn-ghost.subtle {
+      color: var(--text-2);
+      background: transparent;
+    }
+
+    /* Mobile Modal / Save Sheet (Instagram IAB Friendly) */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(4, 6, 9, 0.82);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+      animation: fadeIn 0.18s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .sheet-card {
+      width: 100%;
+      max-width: 440px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #10141C;
+      border: 1px solid var(--gold-line);
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+    }
+
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .sheet-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--ivory);
+    }
+
+    .sheet-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ivory);
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .sheet-note {
+      font-size: 12.5px;
+      color: var(--text-2);
+      line-height: 1.45;
+      margin-bottom: 12px;
+    }
+
+    .sheet-note strong {
+      color: var(--gold-soft);
+    }
+
+    .card-preview-img {
+      width: 100%;
+      height: auto;
+      border-radius: 13px;
+      border: 1px solid var(--line);
+      display: block;
+      margin-bottom: 12px;
+      -webkit-touch-callout: default;
+      user-select: auto;
+    }
+
+    .sheet-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Compact Footer */
+    .foot {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      font-size: 10.5px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .foot strong {
+      color: var(--text-2);
+    }
+
+    .foot-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .foot-handle {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--gold);
+    }
+
+    .print-only-heading {
+      display: none;
+    }
+
+    @media (max-width: 360px) {
+      .q-heading { font-size: 24px; }
+      .verdict-title { font-size: 21px; }
+      .chips-row { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .screen-anim, .tab-panel { animation: none; }
+      .progress-bar, .ring-val { transition: none; }
+    }
+
+    @media print {
+      body {
+        background: #FFFFFF !important;
+        color: #111111 !important;
+        display: block;
+        padding: 0;
+      }
+      .app-shell {
+        max-width: 100%;
+        min-height: auto;
+        border: none;
+        box-shadow: none;
+        background: #FFFFFF;
+      }
+      .topbar {
+        position: static;
+        background: #FFFFFF;
+        border-bottom: 1px solid #CCCCCC;
+      }
+      .back-btn, .tabs-bar, .util-row, .progress-rail, .bottom-dock {
+        display: none !important;
+      }
+      .tab-panel {
+        display: block !important;
+        margin-bottom: 14px;
+      }
+      .print-only-heading {
+        display: block;
+        font-size: 13px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #8A5E00;
+        margin: 14px 0 8px;
+      }
+      .verdict-card, .card-box, .rule-tile, .chip, .check-item, .matrix-row {
+        background: #FFFFFF !important;
+        color: #111111 !important;
+        border: 1px solid #CCCCCC !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+      }
+      .brand-mini span { -webkit-text-fill-color: #8A5E00 !important; }
+      .verdict-title, .card-box h3, .check-item-title, .chip-v, .rule-tile b { color: #111111 !important; }
+      .verdict-summary, .card-box p, .step-list li, .rule-tile span, .foot { color: #222222 !important; }
+      .btn-gold {
+        background: #F4E6C2 !important;
+        color: #111111 !important;
+        border: 1px solid #8A5E00 !important;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <button type="button" class="back-btn hidden" id="backBtn" aria-label="Voltar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <div class="brand-mini">
+          <img src="data:image/png;base64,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" alt="" />
+          <span>Código do Capital</span>
+        </div>
+        <span class="step-pill" id="stepPill">1 de 3</span>
+      </div>
+      <div class="progress-rail">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+    </header>
+
+    <main class="stage" id="stage"></main>
+    <div class="bottom-dock" id="bottomDock" style="display:none;"></div>
+  </div>
+
+  <script>
+    (function () {
+      const ICONS = {
+        pix: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
+        card: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2.5"/><line x1="2" y1="10" x2="22" y2="10"/></svg>`,
+        split: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2.5"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M8 15h3m2 0h3"/></svg>`,
+        loan: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17H3v-5l2-5h14l2 5v5h-2"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="17.5" r="2.5"/><path d="M10 17h4"/></svg>`,
+        checkCircle: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg>`,
+        minusCircle: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="8" y1="12" x2="16" y2="12"/></svg>`,
+        alert: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+        clock: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>`,
+        help: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+        gaugeLow: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l-3-3"/><path d="M3.34 17a10 10 0 1 1 17.32 0"/></svg>`,
+        gaugeMid: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14V8"/><path d="M3.34 17a10 10 0 1 1 17.32 0"/></svg>`,
+        gaugeHigh: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l4-4"/><path d="M3.34 17a10 10 0 1 1 17.32 0"/></svg>`,
+        eye: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>`,
+        checkMark: `<svg class="check-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+        lock: `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`
+      };
+
+      const state = {
+        rotina: new Set(),
+        cartao: null,
+        comprometimento: null,
+        atraso: null,
+        prazo: null,
+        stepIndex: 0,
+        showingResult: false,
+        activeTab: "plano",
+        checklistDone: new Set()
+      };
+
+      const stage = document.getElementById("stage");
+      const bottomDock = document.getElementById("bottomDock");
+      const backBtn = document.getElementById("backBtn");
+      const stepPill = document.getElementById("stepPill");
+      const progressBar = document.getElementById("progressBar");
+
+      let advanceTimer = null;
+
+      function getSteps() {
+        const steps = ["rotina"];
+        if (state.rotina.has("cartao")) steps.push("cartao");
+        if (state.rotina.has("financiamento") || state.rotina.has("pix_parcelado")) {
+          steps.push("comprometimento");
+        }
+        steps.push("atraso", "prazo");
+        return steps;
+      }
+
+      function sanitizeHiddenAnswers() {
+        if (!state.rotina.has("cartao")) state.cartao = null;
+        if (!state.rotina.has("financiamento") && !state.rotina.has("pix_parcelado")) {
+          state.comprometimento = null;
+        }
+      }
+
+      backBtn.addEventListener("click", () => {
+        if (advanceTimer) {
+          clearTimeout(advanceTimer);
+          advanceTimer = null;
+        }
+        if (state.showingResult) {
+          const steps = getSteps();
+          state.showingResult = false;
+          state.stepIndex = steps.length - 1;
+          render();
+          return;
+        }
+        if (state.stepIndex > 0) {
+          state.stepIndex -= 1;
+          render();
+        }
+      });
+
+      function updateChrome() {
+        const steps = getSteps();
+        if (state.showingResult) {
+          backBtn.classList.remove("hidden");
+          stepPill.textContent = "Parecer";
+          progressBar.style.width = "100%";
+          return;
+        }
+        backBtn.classList.toggle("hidden", state.stepIndex === 0);
+        const total = steps.length;
+        const current = Math.min(state.stepIndex + 1, total);
+        stepPill.textContent = `${current} de ${total}`;
+        progressBar.style.width = `${Math.round((current / total) * 100)}%`;
+      }
+
+      function render() {
+        updateChrome();
+        window.scrollTo({ top: 0, behavior: "instant" });
+        if (state.showingResult) {
+          bottomDock.style.display = "none";
+          bottomDock.innerHTML = "";
+          renderResult();
+          return;
+        }
+
+        const steps = getSteps();
+        const stepId = steps[state.stepIndex];
+
+        if (stepId === "rotina") {
+          renderRotinaStep();
+        } else {
+          bottomDock.style.display = "none";
+          bottomDock.innerHTML = "";
+          renderSingleStep(stepId);
+        }
+      }
+
+      function renderRotinaStep() {
+        const opts = [
+          {
+            val: "pix",
+            icon: ICONS.pix,
+            title: "Pago o dia a dia no Pix ou débito",
+            desc: "Mercado, contas e compras à vista"
+          },
+          {
+            val: "cartao",
+            icon: ICONS.card,
+            title: "Uso cartão de crédito",
+            desc: "Compras à vista ou parceladas"
+          },
+          {
+            val: "pix_parcelado",
+            icon: ICONS.split,
+            title: "Uso Pix parcelado",
+            desc: "Transações parceladas pelo Pix"
+          },
+          {
+            val: "financiamento",
+            icon: ICONS.loan,
+            title: "Tenho financiamento ou empréstimo",
+            desc: "Carro, moto, imóvel, pessoal ou consignado"
+          }
+        ];
+
+        stage.innerHTML = `
+          <div class="screen-anim">
+            <div class="q-meta">
+              <span class="eyebrow">Raio-X do SCR · 30s</span>
+              <span class="privacy-pill">${ICONS.lock} Sem CPF</span>
+            </div>
+            <h1 class="q-heading">Como o banco te enxerga <em>hoje?</em></h1>
+            <p class="q-sub">Selecione tudo o que faz parte da tua rotina hoje:</p>
+            <div class="mode-banner" role="note">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><polyline points="8.5 12.5 11 15 16 9.5"/></svg>
+              <span>Múltipla escolha · marque 1 ou mais opções</span>
+            </div>
+            <div class="option-list">
+              ${opts.map(o => `
+                <button type="button" class="opt-tile ${state.rotina.has(o.val) ? "selected" : ""}" data-val="${o.val}" aria-pressed="${state.rotina.has(o.val)}">
+                  <span class="opt-icon">${o.icon}</span>
+                  <span>
+                    <span class="opt-title">${o.title}</span>
+                    <span class="opt-desc">${o.desc}</span>
+                  </span>
+                  <span class="indicator checkbox">${ICONS.checkMark}</span>
+                </button>
+              `).join("")}
+            </div>
+          </div>
+        `;
+
+        bottomDock.style.display = "block";
+        renderRotinaDock();
+
+        stage.querySelectorAll(".opt-tile").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const v = btn.dataset.val;
+            if (state.rotina.has(v)) {
+              state.rotina.delete(v);
+              btn.classList.remove("selected");
+              btn.setAttribute("aria-pressed", "false");
+            } else {
+              state.rotina.add(v);
+              btn.classList.add("selected");
+              btn.setAttribute("aria-pressed", "true");
+            }
+            sanitizeHiddenAnswers();
+            updateChrome();
+            renderRotinaDock();
+          });
+        });
+      }
+
+      function renderRotinaDock() {
+        const count = state.rotina.size;
+        const label = count === 0
+          ? "Selecione pelo menos 1 opção"
+          : (count === 1 ? "Continuar (1 marcada) →" : `Continuar (${count} marcadas) →`);
+
+        bottomDock.innerHTML = `
+          <button type="button" class="btn-gold" id="nextRotinaBtn" ${count === 0 ? "disabled" : ""}>
+            ${label}
+          </button>
+          <div class="dock-hint">100% no teu aparelho · nenhum dado pessoal é enviado</div>
+        `;
+
+        const nextBtn = document.getElementById("nextRotinaBtn");
+        if (nextBtn) {
+          nextBtn.addEventListener("click", () => {
+            if (state.rotina.size === 0) return;
+            state.stepIndex = 1;
+            render();
+          });
+        }
+      }
+
+      function getSingleStepConfig(stepId) {
+        if (stepId === "cartao") {
+          return {
+            eyebrow: "Cartão de crédito",
+            heading: "Como você usa e paga tua fatura <em>todo mês?</em>",
+            sub: "Considere a média dos últimos meses no teu cartão principal.",
+            options: [
+              {
+                val: "fatura_dia",
+                icon: ICONS.checkCircle,
+                title: "Pago a fatura inteira em dia",
+                desc: "Gasto acima de R$ 200 por mês"
+              },
+              {
+                val: "baixo_200",
+                icon: ICONS.minusCircle,
+                title: "Uso pouco — menos de R$ 200/mês",
+                desc: "Fatura bem baixa ou quase não passo nada"
+              },
+              {
+                val: "parcela_fatura",
+                icon: ICONS.alert,
+                title: "Às vezes parcelo a fatura ou pago o mínimo",
+                desc: "Nem sempre consigo zerar o valor total"
+              }
+            ]
+          };
+        }
+
+        if (stepId === "comprometimento") {
+          const both = state.rotina.has("financiamento") && state.rotina.has("pix_parcelado");
+          const onlyLoan = state.rotina.has("financiamento") && !state.rotina.has("pix_parcelado");
+          const heading = both
+            ? "Quanto essas parcelas <em>pesam</em> no teu mês?"
+            : (onlyLoan
+                ? "Quanto teu financiamento ou empréstimo <em>pesa</em> no mês?"
+                : "Quanto o Pix parcelado <em>pesa</em> no teu mês?");
+          return {
+            eyebrow: "Parcelas ativas",
+            heading,
+            sub: "Isso ajuda a medir quanta margem sobra na tua renda pro banco aprovar outro crédito.",
+            options: [
+              {
+                val: "leve",
+                icon: ICONS.gaugeLow,
+                title: "Pouco — pago com folga",
+                desc: "Sobra margem tranquila no orçamento"
+              },
+              {
+                val: "medio",
+                icon: ICONS.gaugeMid,
+                title: "Médio — ocupa parte boa do mês",
+                desc: "Pago em dia, mas já exige controle"
+              },
+              {
+                val: "pesado",
+                icon: ICONS.gaugeHigh,
+                title: "Pesado — já aperta meu orçamento",
+                desc: "Consome grande parte da minha renda"
+              }
+            ]
+          };
+        }
+
+        if (stepId === "atraso") {
+          return {
+            eyebrow: "Últimos 24 meses",
+            heading: "Alguma conta de crédito passou de <em>14 dias</em> de atraso?",
+            sub: "Vale pra fatura de cartão, parcela de financiamento, empréstimo ou Pix parcelado.",
+            options: [
+              {
+                val: "em_dia",
+                icon: ICONS.checkCircle,
+                title: "Não — paguei tudo em dia",
+                desc: "Nenhum atraso acima de 14 dias nesse período"
+              },
+              {
+                val: "quitado",
+                icon: ICONS.clock,
+                title: "Sim, atrasei antes, mas já quitei",
+                desc: "Já está pago hoje"
+              },
+              {
+                val: "aberto",
+                icon: ICONS.alert,
+                title: "Sim, ainda tenho algo vencido em aberto",
+                desc: "Pendência ainda não regularizada"
+              },
+              {
+                val: "nao_sei",
+                icon: ICONS.help,
+                title: "Não tenho certeza",
+                desc: "Nunca conferi meu relatório no Registrato"
+              }
+            ]
+          };
+        }
+
+        return {
+          eyebrow: "Teu momento",
+          heading: "Quando você pretende <em>financiar</em> um carro ou outro bem?",
+          sub: "O prazo define se dá tempo de ajustar teu perfil antes de sentar com o banco.",
+          options: [
+            {
+              val: "agora",
+              icon: ICONS.clock,
+              title: "Nos próximos 3 meses",
+              desc: "Quero negociar em breve"
+            },
+            {
+              val: "medio_prazo",
+              icon: ICONS.split,
+              title: "Entre 6 e 12 meses",
+              desc: "Tenho folga pra me preparar"
+            },
+            {
+              val: "so_ver",
+              icon: ICONS.eye,
+              title: "Sem pressa — só quero saber como estou",
+              desc: "Conferindo meu cenário atual"
+            }
+          ]
+        };
+      }
+
+      function renderSingleStep(stepId) {
+        const cfg = getSingleStepConfig(stepId);
+        const currentVal = state[stepId];
+
+        stage.innerHTML = `
+          <div class="screen-anim">
+            <div class="q-meta">
+              <span class="eyebrow">${cfg.eyebrow}</span>
+              <span class="single-pill">Escolha 1 opção</span>
+            </div>
+            <h1 class="q-heading">${cfg.heading}</h1>
+            <p class="q-sub">${cfg.sub}</p>
+            <div class="option-list">
+              ${cfg.options.map(o => `
+                <button type="button" class="opt-tile ${currentVal === o.val ? "selected" : ""}" data-val="${o.val}">
+                  <span class="opt-icon">${o.icon}</span>
+                  <span>
+                    <span class="opt-title">${o.title}</span>
+                    <span class="opt-desc">${o.desc}</span>
+                  </span>
+                  <span class="indicator radio"></span>
+                </button>
+              `).join("")}
+            </div>
+          </div>
+        `;
+
+        stage.querySelectorAll(".opt-tile").forEach(btn => {
+          btn.addEventListener("click", () => {
+            if (advanceTimer) clearTimeout(advanceTimer);
+            state[stepId] = btn.dataset.val;
+            stage.querySelectorAll(".opt-tile").forEach(b => b.classList.remove("selected"));
+            btn.classList.add("selected");
+
+            const steps = getSteps();
+            advanceTimer = setTimeout(() => {
+              advanceTimer = null;
+              if (state.stepIndex + 1 < steps.length) {
+                state.stepIndex += 1;
+              } else {
+                state.showingResult = true;
+                state.activeTab = "plano";
+              }
+              render();
+            }, 170);
+          });
+        });
+      }
+
+      /* === Watertight SCR Diagnosis Engine === */
+      function buildTags(s) {
+        const tags = [];
+        if (s.rotina.has("pix")) tags.push("Pix / débito");
+        if (s.rotina.has("cartao")) {
+          if (s.cartao === "fatura_dia") tags.push("Cartão ≥ R$ 200 em dia");
+          else if (s.cartao === "baixo_200") tags.push("Cartão < R$ 200/mês");
+          else if (s.cartao === "parcela_fatura") tags.push("Fatura parcelada/mínimo");
+        }
+        if (s.rotina.has("pix_parcelado")) tags.push("Pix parcelado");
+        if (s.rotina.has("financiamento")) tags.push("Financiamento / empréstimo");
+        return tags;
+      }
+
+      function diagnose(s) {
+        const hasPix = s.rotina.has("pix");
+        const hasCard = s.rotina.has("cartao");
+        const hasPixParc = s.rotina.has("pix_parcelado");
+        const hasLoan = s.rotina.has("financiamento");
+
+        const cardFeedsScr = hasCard && s.cartao !== "baixo_200";
+        const cardRevolving = hasCard && s.cartao === "parcela_fatura";
+
+        // Active financing/loan ALWAYS feeds SCR; Pix parcelado feeds SCR as credit;
+        // credit card >= R$ 200/month feeds SCR (even à vista, modalidade 1304).
+        const scrActive = hasLoan || hasPixParc || cardFeedsScr;
+        const onlyPix = hasPix && !hasCard && !hasPixParc && !hasLoan;
+        const lowCardOnly = hasCard && s.cartao === "baixo_200" && !hasLoan && !hasPixParc;
+        const invisible = !scrActive;
+
+        const heavyDebt = (hasLoan || hasPixParc) && s.comprometimento === "pesado";
+        const mediumDebt = (hasLoan || hasPixParc) && s.comprometimento === "medio";
+        const shortTerm = s.prazo === "agora";
+        const midTerm = s.prazo === "medio_prazo";
+
+        const sources = [];
+        if (hasLoan) sources.push("teu financiamento ou empréstimo ativo");
+        if (cardFeedsScr) sources.push(cardRevolving ? "teu cartão de crédito" : "tua fatura de cartão acima de R$ 200");
+        if (hasPixParc) sources.push("teu Pix parcelado");
+        const sourceText = sources.length === 1
+          ? sources[0]
+          : (sources.length === 2 ? `${sources[0]} e ${sources[1]}` : `${sources[0]}, ${sources[1]} e ${sources[2]}`);
+
+        const tags = buildTags(s);
+
+        // 1) TRAVA VERMELHA: pendência vencida > 14 dias em aberto
+        if (s.atraso === "aberto") {
+          return {
+            tone: "red",
+            score: shortTerm ? 15 : 24,
+            badge: "Trava ativa no SCR",
+            title: shortTerm
+              ? "Pedir financiamento agora tende a travar na análise"
+              : "Resolva a coluna “Vencida” antes de negociar",
+            summary: scrActive
+              ? `Você aparece no SCR (${sourceText}), mas existe uma pendência há mais de 14 dias em aberto na coluna “Vencida” — sinal vermelho imediato pro banco.`
+              : "Mesmo usando pouco ou nenhum crédito no dia a dia, existe uma pendência vencida há mais de 14 dias em aberto na tua janela de 24 meses do SCR.",
+            chips: [
+              { k: "No SCR hoje", v: scrActive ? "Ativo + trava" : "Pendência ativa", cls: "c-red" },
+              { k: "Últimos 24m", v: "Coluna Vencida", cls: "c-red" },
+              { k: "Foco agora", v: shortTerm ? "Segurar pedido" : "Quitar antes", cls: "c-red" }
+            ],
+            bankView:
+              "Com tua autorização, o banco abre 24 meses do SCR e enxerga o valor em “Vencida” (que hoje engloba também dívidas em prejuízo pela Resolução CMN 4.966/2021), sem ver o nome da outra instituição. Quitar não apaga o mês passado — a baixa só entra no relatório do mês do pagamento, liberado no fim do mês seguinte.",
+            plan: [
+              "Abra hoje teu SCR grátis no Registrato pra conferir o valor exato e o mês de origem da pendência em “Vencida”.",
+              "Priorize quitar ou renegociar essa conta e aguarde o fechamento do relatório seguinte (fim do mês posterior ao pagamento) antes de enviar ficha pro carro.",
+              shortTerm
+                ? "Evite disparar simulações em vários bancos enquanto a coluna “Vencida” estiver acesa."
+                : "Depois de regularizar, mantenha faturas acima de R$ 200 pagas em dia todo mês pra reconstruir sequência verde."
+            ],
+            tags
+          };
+        }
+
+        // 2) PERFIL INVISÍVEL (SOMENTE quando NÃO tem financiamento, NÃO tem Pix parcelado e NÃO tem cartão >= R$ 200)
+        if (invisible) {
+          // 2A) Invisível hoje + cicatriz quitada nos últimos 24 meses
+          if (s.atraso === "quitado") {
+            return {
+              tone: shortTerm ? "red" : "gold",
+              score: shortTerm ? 28 : 44,
+              badge: "Sem giro atual + marca antiga",
+              title: "O atraso passado ainda aparece — e hoje falta histórico novo",
+              summary: onlyPix
+                ? "Como você só paga no Pix à vista hoje, não entram novos registros em dia no SCR — enquanto o atraso quitado de +14 dias segue visível na foto de 24 meses."
+                : "Como tua fatura fica abaixo de R$ 200/mês e não há outro crédito ativo, não entram registros novos em dia pra compensar o atraso quitado nos últimos 24 meses.",
+              chips: [
+                { k: "No SCR hoje", v: onlyPix ? "Pix fora do SCR" : "Abaixo de R$ 200", cls: "c-red" },
+                { k: "Últimos 24m", v: "Marca quitada", cls: "c-gold" },
+                { k: "Foco agora", v: "Criar rastro novo", cls: "c-gold" }
+              ],
+              bankView:
+                "No SCR, quitar uma dívida não apaga o mês em que ela passou de 14 dias. Sem faturas atuais acima de R$ 200 em “Em dia”, o banco vê apenas a cicatriz passada sem provas recentes de pagamento.",
+              plan: [
+                "Abra o Registrato (aba Histórico, até 60 meses) e veja o mês exato em que ocorreu o último registro em “Vencida” — ele sai da janela do banco após 24 meses.",
+                "Passe gastos fixos que você já faz no Pix (acima de R$ 200/mês) pro cartão de crédito à vista (1×) e pague a fatura inteira em dia.",
+                shortTerm
+                  ? "Se precisar financiar em até 90 dias, comece cotando no banco onde teu salário cai e onde já existe relacionamento."
+                  : "Nos próximos meses, acumule sequência contínua em “Em dia” sem nenhum novo atraso acima de 14 dias."
+              ],
+              tags
+            };
+          }
+
+          // 2B) Invisível + Prazo curto (<= 3 meses)
+          if (shortTerm) {
+            return {
+              tone: "red",
+              score: s.atraso === "nao_sei" ? 32 : 38,
+              badge: "Risco de perfil desconhecido",
+              title: "Invisível no SCR em cima da hora do financiamento",
+              summary: onlyPix
+                ? "Pagando tudo no Pix à vista ou débito, você fica fora do SCR. Como quer financiar em até 3 meses, o banco tende a abrir 24 meses vazios — mesmo com nome limpo."
+                : "Sem financiamento ativo e gastando menos de R$ 200/mês no cartão, você fica abaixo do piso individual do SCR. Em até 3 meses, tende a cair como perfil desconhecido.",
+              chips: [
+                { k: "No SCR hoje", v: onlyPix ? "Fora do SCR" : "< R$ 200/mês", cls: "c-red" },
+                { k: "Últimos 24m", v: s.atraso === "nao_sei" ? "Não conferido" : "Em branco", cls: "c-gold" },
+                { k: "Foco agora", v: "Urgente (< 3m)", cls: "c-red" }
+              ],
+              bankView:
+                "Pagar no Pix prova que você tinha dinheiro hoje, mas não mostra como você paga contas de cartão ou parcelas quando o mês aperta. Bancos fora da tua conta principal dependem do SCR e costumam travar ou cobrar taxa maior de quem aparece “desconhecido”.",
+              plan: [
+                "Comece cotando no banco onde teu salário já cai — ele enxerga teu extrato interno além do SCR.",
+                "Já neste mês, migre pelo menos R$ 200 de gastos do dia a dia pro cartão de crédito à vista (1×) e pague a fatura inteira em dia.",
+                s.atraso === "nao_sei"
+                  ? "Abra o Registrato hoje pra confirmar se tua ficha está mesmo vazia ou se existe alguma pendência esquecida."
+                  : "Se puder esperar 4 a 6 meses construindo faturas pagas em dia no SCR, tua chance de taxa melhor sobe."
+              ],
+              tags
+            };
+          }
+
+          // 2C) Invisível + 6-12 meses ou só conferindo
+          return {
+            tone: "gold",
+            score: s.atraso === "nao_sei" ? 48 : 54,
+            badge: "Invisível · dá tempo de ajustar",
+            title: "Hoje você é invisível pro banco, mas tem tempo de virar o jogo",
+            summary: onlyPix
+              ? "O Pix à vista cai na hora e não entra no SCR. Como você não tem pressa imediata, dá pra construir histórico positivo no Banco Central sem pagar um centavo de juros."
+              : "Com fatura abaixo de R$ 200/mês e sem outro crédito ativo, teu nome não entra de forma individual no SCR. Com calma, ajustar isso agora é simples e sem juros.",
+            chips: [
+              { k: "No SCR hoje", v: onlyPix ? "Pix fora do SCR" : "< R$ 200/mês", cls: "c-gold" },
+              { k: "Últimos 24m", v: s.atraso === "nao_sei" ? "Não conferido" : "Sem rastro", cls: "c-gold" },
+              { k: "Foco agora", v: midTerm ? "Janela boa (6–12m)" : "Preventivo", cls: "c-green" }
+            ],
+            bankView:
+              "Com o SCR em branco, bancos fora da tua conta principal te veem como perfil “desconhecido”. Mas compras à vista no cartão de crédito também entram no SCR (modalidade 1304) a partir de R$ 200 por banco — sem precisar parcelar nada.",
+            plan: [
+              "Passe gastos que você já pagaria no Pix (mercado, combustível, contas) pro cartão de crédito à vista (1×), somando acima de R$ 200 no mês.",
+              "Deixe o dinheiro separado e pague 100% da fatura em dia todo mês — zero juros e zero risco de passar de 14 dias de atraso.",
+              "Daqui a 60 dias, abra o Registrato grátis pra confirmar tua fatura aparecendo na coluna “Em dia”."
+            ],
+            tags
+          };
+        }
+
+        // === A PARTIR DAQUI: scrActive === true (SEMPRE VISÍVEL NO SCR!) ===
+
+        // 3) VISÍVEL NO SCR + CICATRIZ QUITADA NOS ÚLTIMOS 24 MESES
+        if (s.atraso === "quitado") {
+          const pixLoanReassure = hasPix && hasLoan
+            ? "Mesmo pagando o dia a dia no Pix, teu financiamento ou empréstimo já te mantém visível no SCR. "
+            : `Você já aparece todo mês no SCR (${sourceText}). `;
+          return {
+            tone: "gold",
+            score: shortTerm ? 48 : 62,
+            badge: "Visível · marca nos 24 meses",
+            title: "Você aparece no SCR, mas o atraso quitado ainda conta",
+            summary: `${pixLoanReassure}O ponto de atenção é o atraso acima de 14 dias nos últimos 24 meses: quitar regulariza os meses novos, mas não apaga aquele mês passado.`,
+            chips: [
+              { k: "No SCR hoje", v: "Visível", cls: "c-green" },
+              { k: "Últimos 24m", v: "Marca quitada", cls: "c-gold" },
+              { k: "Foco agora", v: shortTerm ? "Checar data" : "Manter em dia", cls: "c-gold" }
+            ],
+            bankView:
+              "O banco consulta os últimos 24 meses do SCR. Qualquer mês em que uma parcela passou de 14 dias permanece marcado como “Vencida” naquele mês específico, mesmo depois de pago.",
+            plan: [
+              "Abra o Registrato (aba Histórico, até 60 meses) e anote o mês exato da última marca em “Vencida” — 24 meses depois dele, o banco deixa de enxergar esse episódio.",
+              (heavyDebt || cardRevolving)
+                ? "Antes de pedir outro financiamento, alivie a fatura parcelada ou as parcelas pesadas pra não somar marca passada com margem apertada."
+                : "Siga mantendo teus pagamentos ativos 100% em dia pra empilhar meses verdes na tua janela.",
+              hasPixParc
+                ? "Evite acumular novos Pix parcelados agora — eles entram no SCR como dívida parcelada e reduzem tua margem."
+                : "Compare taxas em mais de um banco antes de fechar, começando pelo banco onde você já movimenta tua renda."
+            ],
+            tags
+          };
+        }
+
+        // 4) VISÍVEL NO SCR + PRESSÃO FORTE (parcela fatura/mínimo OU comprometimento pesado)
+        if (cardRevolving || heavyDebt) {
+          const score = (cardRevolving && heavyDebt) ? 46 : (shortTerm ? 54 : 62);
+          const title = (cardRevolving && heavyDebt)
+            ? "Você aparece no SCR, mas fatura e parcelas pesam juntas"
+            : (cardRevolving
+                ? "Você aparece no SCR, mas parcelar a fatura pesa contra"
+                : (hasPix && hasLoan
+                    ? "Você NÃO é invisível — mas tuas parcelas apertam a margem"
+                    : "Você aparece no SCR, mas tua margem está apertada"));
+
+          let summary = "";
+          if (hasPix && hasLoan && !cardRevolving) {
+            summary = "Mesmo pagando o dia a dia no Pix, teu financiamento ou empréstimo ativo já te coloca todo mês no SCR. O risco pra um novo crédito agora não é invisibilidade — é o peso das parcelas na tua renda.";
+          } else if (cardRevolving && hasLoan) {
+            summary = `Você já é visível no SCR (${sourceText}), mas pagar o mínimo ou parcelar a fatura somado a parcelas pesadas sinaliza aperto de caixa pro analista.`;
+          } else if (cardRevolving) {
+            summary = "Você já aparece no SCR, mas pagar menos que o total da fatura ou parcelá-la entra como operação de crédito com encargos e pode travar aprovação ou subir teus juros.";
+          } else {
+            summary = `Você já aparece todo mês no SCR (${sourceText}) — não cai como desconhecido. O gargalo aqui é o peso atual das parcelas na tua renda na hora de somar um novo financiamento.`;
+          }
+
+          return {
+            tone: "gold",
+            score,
+            badge: cardRevolving ? "Alerta na fatura" : "Margem apertada",
+            title,
+            summary,
+            chips: [
+              { k: "No SCR hoje", v: "Visível", cls: "c-green" },
+              { k: "Últimos 24m", v: s.atraso === "nao_sei" ? "Não conferido" : "Em dia", cls: s.atraso === "nao_sei" ? "c-gold" : "c-green" },
+              { k: "Foco agora", v: cardRevolving ? "Zerar fatura" : "Aliviar margem", cls: "c-gold" }
+            ],
+            bankView:
+              "O banco não vê o nome das outras instituições, mas vê o tipo de operação e o valor total devido no SCR. Parcelas altas e pagamento parcial de fatura consomem o limite de comprometimento de renda do financiamento.",
+            plan: [
+              "Abra teu SCR grátis no Registrato pra ver o saldo total somado de todas as operações que os bancos estão enxergando hoje.",
+              cardRevolving
+                ? "Priorize sair do mínimo/parcelamento da fatura: pagar a fatura inteira em dia mantém teu histórico no SCR sem pagar juros altos."
+                : "Reduza ou quite parcelas menores antes de pedir outro financiamento pra liberar margem mensal no cálculo do banco.",
+              hasPixParc
+                ? "Evite contratar novos Pix parcelados — eles entram no SCR como crédito parcelado e diminuem quanto o banco libera."
+                : "Evite abrir novos parcelamentos nos 30 a 60 dias antes de levar a ficha pro financiamento."
+            ],
+            tags
+          };
+        }
+
+        // 5) VISÍVEL NO SCR + NÃO SABE SE ATRASOU (ponto cego)
+        if (s.atraso === "nao_sei") {
+          return {
+            tone: "gold",
+            score: mediumDebt ? 64 : 70,
+            badge: "Visível · falta conferir",
+            title: (hasPix && hasLoan)
+              ? "Teu financiamento já te coloca no SCR — só falta conferir"
+              : "Você já aparece no SCR, mas está indo no escuro",
+            summary: hasPix
+              ? `Mesmo pagando o dia a dia no Pix, você NÃO é invisível porque ${sourceText} já alimenta o SCR todo mês. O que falta agora é conferir no Registrato se não existe nenhum atraso esquecido nos últimos 24 meses.`
+              : `Teu perfil já alimenta o SCR todo mês (${sourceText}). Sem abrir o Registrato, porém, você não sabe se existe alguma marca de +14 dias ou cobrança que você não lembra.`,
+            chips: [
+              { k: "No SCR hoje", v: "Visível", cls: "c-green" },
+              { k: "Últimos 24m", v: "Ponto cego", cls: "c-gold" },
+              { k: "Foco agora", v: "Abrir Registrato", cls: "c-gold" }
+            ],
+            bankView:
+              "Na hora de financiar, você autoriza o banco a ler 24 meses do teu SCR. Qualquer fatura antiga que passou de 14 dias ou saldo de outro banco aparece na tela do analista antes da resposta.",
+            plan: [
+              "Abra agora teu SCR grátis no Registrato (gov.br prata ou ouro + 2FA) — leva cerca de 2 minutos.",
+              "Confira se todos os últimos 24 meses estão em “Em dia” e se o total de dívidas bate com o que você reconhece.",
+              hasPixParc
+                ? "Veja quanto o Pix parcelado está somando no total de crédito parcelado antes de pedir um financiamento maior."
+                : "Se estiver tudo limpo em “Em dia”, você entra na negociação sabendo exatamente a força do teu perfil."
+            ],
+            tags
+          };
+        }
+
+        // 6) VISÍVEL NO SCR + PIX PARCELADO ATIVO (em dia, margem leve ou média)
+        if (hasPixParc) {
+          return {
+            tone: mediumDebt ? "gold" : "green",
+            score: mediumDebt ? 72 : 80,
+            badge: mediumDebt ? "Visível · olho na margem" : "Visível · atenção ao Pix parc.",
+            title: (hasPix && hasLoan)
+              ? "Você aparece no SCR — atenção só à soma das parcelas"
+              : "Teu Pix parcelado aparece no SCR como crédito parcelado",
+            summary: hasLoan
+              ? `Mesmo usando Pix à vista no dia a dia, ${sourceText} já te mantém visível e em dia no SCR. Fique atento porque o banco soma o Pix parcelado junto do financiamento na hora de aprovar novo crédito.`
+              : "Apesar do nome “Pix”, o Pix parcelado é operação de crédito: entra todo mês no SCR (a partir de R$ 200 por banco) e o banco soma essas parcelas na tua margem de renda.",
+            chips: [
+              { k: "No SCR hoje", v: "Visível (parc.)", cls: "c-green" },
+              { k: "Últimos 24m", v: "Tudo em dia", cls: "c-green" },
+              { k: "Foco agora", v: mediumDebt ? "Cuidar margem" : "Trocar por 1×", cls: "c-gold" }
+            ],
+            bankView:
+              "O banco vê tuas operações em dia nos últimos 24 meses, mas soma o saldo de Pix parcelado e demais parcelas ativas pra calcular quanto de prestação nova cabe na tua renda.",
+            plan: [
+              "Abra o Registrato pra conferir exatamente quanto de crédito parcelado está somado no teu CPF hoje.",
+              "Sempre que puder, troque o Pix parcelado por compras à vista (1×) no cartão pagando a fatura inteira em dia — mantém teu histórico no SCR sem juros nem peso extra na margem.",
+              shortTerm
+                ? "Evite contratar novos Pix parcelados antes de enviar a ficha do financiamento."
+                : "Vá encerrando parcelas ativas nos próximos meses pra chegar na mesa do banco com a margem folgada."
+            ],
+            tags
+          };
+        }
+
+        // 7) PERFIL VISÍVEL E LIMPO (financiamento/empréstimo em dia e/ou cartão >= R$ 200 em dia)
+        const onlyCleanCard = cardFeedsScr && !hasLoan;
+        const score = onlyCleanCard ? 94 : (mediumDebt ? 82 : 90);
+        const title = (hasPix && hasLoan)
+          ? "Mesmo usando Pix, teu financiamento já te mantém visível no SCR"
+          : (hasLoan
+              ? "Teu histórico ativo em dia joga a favor do financiamento"
+              : "Você faz o caminho certo pra aparecer no SCR sem juros");
+
+        let summary = "";
+        if (hasPix && hasLoan) {
+          summary = cardFeedsScr
+            ? "Você NÃO é invisível: mesmo pagando parte do dia a dia no Pix, teu financiamento e teu cartão acima de R$ 200 alimentam o SCR todo mês em dia. O único ponto de atenção é a margem das parcelas na renda."
+            : "Você NÃO cai como desconhecido: mesmo pagando o dia a dia no Pix, teu financiamento ou empréstimo ativo já alimenta o SCR todo mês em dia. O único cuidado pra outro crédito é a soma das parcelas na tua renda.";
+        } else if (hasLoan) {
+          summary = "Com contrato ativo e últimos 24 meses em dia no SCR, você já tem histórico visível pro banco. O fator decisivo agora é a folga na tua renda pra caber a nova parcela.";
+        } else {
+          summary = "Passar gastos acima de R$ 200/mês no cartão de crédito e pagar a fatura inteira em dia alimenta o SCR todo mês (inclusive compras à vista, modalidade 1304) sem pagar um centavo de juros.";
+        }
+
+        return {
+          tone: "green",
+          score,
+          badge: "Perfil visível e limpo",
+          title,
+          summary,
+          chips: [
+            { k: "No SCR hoje", v: hasLoan ? "Visível (contrato)" : "Visível (cartão)", cls: "c-green" },
+            { k: "Últimos 24m", v: "Tudo em dia", cls: "c-green" },
+            { k: "Foco agora", v: mediumDebt ? "Checar margem" : (shortTerm ? "Pronto pra cotar" : "Manter ritmo"), cls: "c-green" }
+          ],
+          bankView: hasLoan
+            ? "Ao abrir teus últimos 24 meses no SCR, o analista vê histórico consistente em “Em dia” e zero atraso acima de 14 dias. A principal verificação interna será se a parcela atual somada à nova cabe na tua renda."
+            : "Ao consultar teus últimos 24 meses no SCR, o banco enxerga faturas recorrentes pagas em dia e zero atraso acima de 14 dias — prova clara de disciplina sem precisar pagar juros.",
+          plan: [
+            "Mesmo com o perfil forte, abra teu Registrato grátis antes de assinar qualquer proposta pra garantir que não existe erro de lançamento ou dívida desconhecida.",
+            hasLoan
+              ? "Confira no SCR o saldo somado das tuas parcelas atuais pra negociar uma prestação nova com folga na tua renda."
+              : "Mantenha o hábito: fatura inteira paga em dia todo mês, nunca deixando passar de 14 dias de atraso.",
+            "Com o histórico limpo na mão, compare taxas em mais de um banco antes de fechar na concessionária."
+          ],
+          tags
+        };
+      }
+
+      function renderResult() {
+        const d = diagnose(state);
+        const r = 24;
+        const c = 2 * Math.PI * r;
+        const offset = c * (1 - d.score / 100);
+
+        const checklistItems = [
+          {
+            id: "govbr",
+            title: "1. Conta gov.br nível prata ou ouro",
+            sub: "Acesso ao Registrato exige conta prata ou ouro (dá pra subir de nível pelo app gov.br)."
+          },
+          {
+            id: "2fa",
+            title: "2. Ativar verificação em 2 etapas (2FA)",
+            sub: "O Banco Central exige 2FA habilitada na conta gov.br por sigilo bancário."
+          },
+          {
+            id: "meubc",
+            title: "3. Entrar no Meu BC → Registrato",
+            sub: "Toque no botão dourado acima (site oficial bcb.gov.br — 100% gratuito)."
+          },
+          {
+            id: "scr60",
+            title: "4. Abrir “Empréstimos e Financiamentos (SCR)”",
+            sub: "Na aba “Histórico”, você puxa até 60 meses detalhados e confere se está tudo em “Em dia”."
+          }
+        ];
+
+        stage.innerHTML = `
+          <div class="screen-anim">
+            <article class="verdict-card tone-${d.tone}">
+              <div class="verdict-top">
+                <span class="verdict-badge">${d.badge}</span>
+                <div class="ring-wrap" aria-label="Prontidão ${d.score} de 100">
+                  <svg viewBox="0 0 58 58">
+                    <circle class="ring-bg" cx="29" cy="29" r="${r}"></circle>
+                    <circle class="ring-val" cx="29" cy="29" r="${r}" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"></circle>
+                  </svg>
+                  <div class="ring-num">
+                    <strong>${d.score}</strong>
+                    <small>de 100</small>
+                  </div>
+                </div>
+              </div>
+
+              <h1 class="verdict-title">${d.title}</h1>
+              <p class="verdict-summary">${d.summary}</p>
+
+              <div class="selected-tags">
+                ${d.tags.map(t => `<span class="sel-tag">${t}</span>`).join("")}
+              </div>
+
+              <div class="chips-row">
+                ${d.chips.map(ch => `
+                  <div class="chip">
+                    <div class="chip-k">${ch.k}</div>
+                    <div class="chip-v ${ch.cls}">${ch.v}</div>
+                  </div>
+                `).join("")}
+              </div>
+
+              <a class="btn-gold" href="https://www.bcb.gov.br/meubc/registrato" target="_blank" rel="noopener noreferrer">
+                <span>Abrir meu SCR grátis no Registrato</span>
+                <span>↗</span>
+              </a>
+            </article>
+
+            <nav class="tabs-bar" role="tablist" aria-label="Detalhes do parecer">
+              <button type="button" class="tab-btn ${state.activeTab === "plano" ? "active" : ""}" data-tab="plano" role="tab">Teu plano</button>
+              <button type="button" class="tab-btn ${state.activeTab === "abrir" ? "active" : ""}" data-tab="abrir" role="tab">Abrir SCR</button>
+              <button type="button" class="tab-btn ${state.activeTab === "regras" ? "active" : ""}" data-tab="regras" role="tab">Regras</button>
+            </nav>
+
+            <section class="tab-panel ${state.activeTab === "plano" ? "active" : ""}" data-panel="plano">
+              <div class="print-only-heading">Teu plano prático</div>
+              <div class="card-box">
+                <h3>3 passos práticos a partir de hoje</h3>
+                <ul class="step-list">
+                  ${d.plan.map((p, i) => `
+                    <li><span class="step-num">${i + 1}</span><span>${p}</span></li>
+                  `).join("")}
+                </ul>
+              </div>
+              <div class="card-box">
+                <h3>O que o banco enxerga na tela</h3>
+                <p>${d.bankView}</p>
+              </div>
+            </section>
+
+            <section class="tab-panel ${state.activeTab === "abrir" ? "active" : ""}" data-panel="abrir">
+              <div class="print-only-heading">Passo a passo no Registrato (2 min)</div>
+              <div class="card-box">
+                <h3>Checklist oficial · toque pra marcar</h3>
+                <div class="check-list">
+                  ${checklistItems.map(it => {
+                    const done = state.checklistDone.has(it.id);
+                    return `
+                      <button type="button" class="check-item ${done ? "done" : ""}" data-check="${it.id}">
+                        <span class="check-box">${done ? ICONS.checkMark : ""}</span>
+                        <span>
+                          <span class="check-item-title">${it.title}</span>
+                          <span class="check-item-sub">${it.sub}</span>
+                        </span>
+                      </button>
+                    `;
+                  }).join("")}
+                </div>
+                <div class="link-row">
+                  <a class="link-secondary" href="https://www.bcb.gov.br/meubc/registrato" target="_blank" rel="noopener noreferrer">
+                    <span>Acessar Registrato (bcb.gov.br/meubc/registrato)</span>
+                    <span>↗</span>
+                  </a>
+                  <a class="link-secondary" href="https://www.bcb.gov.br/estabilidadefinanceira/scr" target="_blank" rel="noopener noreferrer">
+                    <span>Regras oficiais do SCR no Banco Central</span>
+                    <span>↗</span>
+                  </a>
+                </div>
+              </div>
+            </section>
+
+            <section class="tab-panel ${state.activeTab === "regras" ? "active" : ""}" data-panel="regras">
+              <div class="print-only-heading">Regras oficiais do SCR</div>
+              <div class="rules-grid">
+                <div class="rule-tile"><b>R$ 200</b><span>Piso por banco para envio individual ao SCR</span></div>
+                <div class="rule-tile"><b>24 meses</b><span>Janela que o banco consulta com tua autorização</span></div>
+                <div class="rule-tile"><b>+14 dias</b><span>Atraso cai em “Vencida” e o mês passado não apaga</span></div>
+                <div class="rule-tile"><b>60 meses</b><span>Histórico detalhado grátis pra você no Registrato</span></div>
+              </div>
+              <div class="card-box">
+                <h3>O que entra no SCR (a partir de R$ 200/banco)</h3>
+                <div class="matrix-list">
+                  <div class="matrix-row"><span>Pix à vista, débito ou dinheiro</span><span class="matrix-pill out">Não entra</span></div>
+                  <div class="matrix-row"><span>Cartão de crédito à vista (1×)</span><span class="matrix-pill in">Entra (mod. 1304)</span></div>
+                  <div class="matrix-row"><span>Pix parcelado</span><span class="matrix-pill warn">Entra como crédito</span></div>
+                  <div class="matrix-row"><span>Financiamento ou empréstimo</span><span class="matrix-pill in">Entra todo mês</span></div>
+                </div>
+              </div>
+            </section>
+
+            <div class="save-stack">
+              <a class="btn-wa" id="waBtn" href="${buildWhatsAppUrl(d)}" target="_blank" rel="noopener noreferrer">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                <span>Salvar meu parecer no WhatsApp</span>
+              </a>
+              <div class="util-row">
+                <button type="button" class="btn-ghost" id="saveImgBtn">Salvar imagem</button>
+                <button type="button" class="btn-ghost" id="savePdfBtn">Salvar PDF</button>
+              </div>
+              <div class="util-row">
+                <button type="button" class="btn-ghost subtle" id="copySummaryBtn">Copiar resumo</button>
+                <button type="button" class="btn-ghost subtle" id="resetBtn">Refazer teste</button>
+              </div>
+            </div>
+
+            <footer class="foot">
+              <div class="foot-head">
+                <span class="foot-handle">@codigodocapitalbr</span>
+                <span>Referência: dez/2026</span>
+              </div>
+              <strong>Fontes primárias:</strong> Banco Central do Brasil (SCR, Documento 3040 mod. 1304, Fórum Pix, Registrato e Resolução CMN nº 4.966/2021) e Serasa.<br />
+              <strong>Conteúdo educativo, não é recomendação.</strong> Cada instituição aplica critérios próprios de crédito.
+            </footer>
+          </div>
+        `;
+
+        // Tabs handler
+        stage.querySelectorAll(".tab-btn").forEach(tab => {
+          tab.addEventListener("click", () => {
+            state.activeTab = tab.dataset.tab;
+            stage.querySelectorAll(".tab-btn").forEach(t => t.classList.toggle("active", t === tab));
+            stage.querySelectorAll(".tab-panel").forEach(p => {
+              p.classList.toggle("active", p.dataset.panel === state.activeTab);
+            });
+          });
+        });
+
+        // Interactive Registrato checklist handler
+        stage.querySelectorAll(".check-item").forEach(item => {
+          item.addEventListener("click", () => {
+            const id = item.dataset.check;
+            if (state.checklistDone.has(id)) {
+              state.checklistDone.delete(id);
+              item.classList.remove("done");
+              item.querySelector(".check-box").innerHTML = "";
+            } else {
+              state.checklistDone.add(id);
+              item.classList.add("done");
+              item.querySelector(".check-box").innerHTML = ICONS.checkMark;
+            }
+          });
+        });
+
+        // Save Image (PNG card — works inside Instagram IAB via press-and-hold + direct download on normal browsers)
+        document.getElementById("saveImgBtn").addEventListener("click", () => openImageCardSheet(d));
+
+        // Copy summary text (works in Instagram IAB & all browsers)
+        const copyBtn = document.getElementById("copySummaryBtn");
+        copyBtn.addEventListener("click", () => copyTextWithFeedback(buildPlainSummary(d), copyBtn, "Resumo copiado ✓"));
+
+        // Save PDF button (real client-side PDF on normal browsers; honest guide + 1-tap alternatives inside Instagram IAB)
+        const savePdfBtn = document.getElementById("savePdfBtn");
+        savePdfBtn.addEventListener("click", () => saveResultPdf(d, savePdfBtn));
+
+        // Reset button
+        document.getElementById("resetBtn").addEventListener("click", () => {
+          state.rotina = new Set();
+          state.cartao = null;
+          state.comprometimento = null;
+          state.atraso = null;
+          state.prazo = null;
+          state.stepIndex = 0;
+          state.showingResult = false;
+          state.activeTab = "plano";
+          render();
+        });
+      }
+
+      /* === Instagram / In-App Browser Detection & Mobile-First Sharing === */
+      function isInAppBrowser() {
+        const ua = navigator.userAgent || "";
+        return /Instagram|FBAN|FBAV|FB_IAB|Line\/|Musical_ly|TikTok|BytedanceWebview|Twitter/i.test(ua);
+      }
+
+      function buildPlainSummary(d) {
+        const steps = d.plan.map((p, i) => `${i + 1}. ${p}`).join("\n");
+        return [
+          `RAIO-X DO SCR — @codigodocapitalbr`,
+          `Resultado: ${d.badge.toUpperCase()} (${d.score}/100)`,
+          `${d.title}`,
+          ``,
+          `${d.summary}`,
+          ``,
+          `3 passos práticos:`,
+          steps,
+          ``,
+          `Abrir meu SCR grátis no Registrato (gov.br prata/ouro + 2FA):`,
+          `https://www.bcb.gov.br/meubc/registrato`
+        ].join("\n");
+      }
+
+      function buildWhatsAppUrl(d) {
+        return "https://wa.me/?text=" + encodeURIComponent(buildPlainSummary(d));
+      }
+
+      async function copyTextWithFeedback(text, btn, okLabel) {
+        const prev = btn.textContent;
+        let ok = false;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+            ok = true;
+          }
+        } catch (_) {}
+        if (!ok) {
+          try {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            ok = document.execCommand("copy");
+            ta.remove();
+          } catch (_) {}
+        }
+        btn.textContent = ok ? okLabel : "Não foi possível copiar";
+        setTimeout(() => { btn.textContent = prev; }, 2200);
+      }
+
+      function openSheet(title, bodyHtml, onMount) {
+        const existing = document.getElementById("saveSheet");
+        if (existing) existing.remove();
+        const wrap = document.createElement("div");
+        wrap.className = "sheet-backdrop";
+        wrap.id = "saveSheet";
+        wrap.innerHTML = `
+          <div class="sheet-card" role="dialog" aria-modal="true" aria-label="${title}">
+            <div class="sheet-head">
+              <span class="sheet-title">${title}</span>
+              <button type="button" class="sheet-close" id="closeSheetBtn" aria-label="Fechar">×</button>
+            </div>
+            ${bodyHtml}
+          </div>
+        `;
+        document.body.appendChild(wrap);
+        const close = () => wrap.remove();
+        wrap.addEventListener("click", e => { if (e.target === wrap) close(); });
+        document.getElementById("closeSheetBtn").addEventListener("click", close);
+        if (onMount) onMount(wrap, close);
+      }
+
+      function renderCardPngDataUrl(d) {
+        const W = 1080;
+        const H = 1350;
+        const canvas = document.createElement("canvas");
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext("2d");
+
+        const toneHex = d.tone === "red" ? "#E05252" : (d.tone === "green" ? "#4AC964" : "#EAB651");
+        const toneSoft = d.tone === "red" ? "#FF8E8E" : (d.tone === "green" ? "#7EE28E" : "#F4D38B");
+        const toneTint = d.tone === "red" ? "rgba(224,82,82,0.16)" : (d.tone === "green" ? "rgba(58,157,74,0.16)" : "rgba(234,182,81,0.16)");
+
+        // Background
+        ctx.fillStyle = "#080A0D";
+        ctx.fillRect(0, 0, W, H);
+        const grd = ctx.createRadialGradient(W / 2, 0, 40, W / 2, 0, 620);
+        grd.addColorStop(0, "rgba(234,182,81,0.16)");
+        grd.addColorStop(1, "rgba(8,10,13,0)");
+        ctx.fillStyle = grd;
+        ctx.fillRect(0, 0, W, 620);
+
+        const roundRect = (x, y, w, h, r) => {
+          ctx.beginPath();
+          ctx.moveTo(x + r, y);
+          ctx.arcTo(x + w, y, x + w, y + h, r);
+          ctx.arcTo(x + w, y + h, x, y + h, r);
+          ctx.arcTo(x, y + h, x, y, r);
+          ctx.arcTo(x, y, x + w, y, r);
+          ctx.closePath();
+        };
+
+        const wrapCanvas = (txt, maxW, font) => {
+          ctx.font = font;
+          const words = String(txt).split(/\s+/);
+          const lines = [];
+          let cur = "";
+          for (const w of words) {
+            const nxt = cur ? cur + " " + w : w;
+            if (ctx.measureText(nxt).width <= maxW) cur = nxt;
+            else { if (cur) lines.push(cur); cur = w; }
+          }
+          if (cur) lines.push(cur);
+          return lines;
+        };
+
+        // Top Brand Strip
+        const M = 68;
+        ctx.fillStyle = "#EAB651";
+        ctx.font = "800 24px Inter, -apple-system, sans-serif";
+        ctx.fillText("CÓDIGO DO CAPITAL  ·  RAIO-X DO SCR", M, 84);
+        ctx.fillStyle = "rgba(234,182,81,0.35)";
+        ctx.fillRect(M, 106, W - M * 2, 2);
+
+        // Main Verdict Box
+        roundRect(M, 132, W - M * 2, 496, 32);
+        ctx.fillStyle = "#111620";
+        ctx.fill();
+        ctx.strokeStyle = toneHex;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Badge
+        const badgeTxt = d.badge.toUpperCase();
+        ctx.font = "800 22px Inter, -apple-system, sans-serif";
+        const bw = ctx.measureText(badgeTxt).width + 40;
+        roundRect(M + 36, 168, bw, 46, 14);
+        ctx.fillStyle = toneTint;
+        ctx.fill();
+        ctx.strokeStyle = toneHex;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = toneSoft;
+        ctx.fillText(badgeTxt, M + 56, 199);
+
+        // Score Circle
+        const cx = W - M - 88;
+        const cy = 198;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 46, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(245,241,232,0.12)";
+        ctx.lineWidth = 9;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(cx, cy, 46, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * d.score / 100));
+        ctx.strokeStyle = toneHex;
+        ctx.lineWidth = 9;
+        ctx.lineCap = "round";
+        ctx.stroke();
+        ctx.textAlign = "center";
+        ctx.fillStyle = toneSoft;
+        ctx.font = "800 31px Inter, -apple-system, sans-serif";
+        ctx.fillText(String(d.score), cx, cy + 7);
+        ctx.fillStyle = "#8C929E";
+        ctx.font = "700 13.5px Inter, -apple-system, sans-serif";
+        ctx.fillText("DE 100", cx, cy + 25);
+        ctx.textAlign = "left";
+
+        // Verdict Title (clears score ring cleanly)
+        let y = 296;
+        const tLines = wrapCanvas(d.title, W - M * 2 - 72, "700 38px Georgia, serif");
+        ctx.fillStyle = "#F5F1E8";
+        ctx.font = "700 38px Georgia, serif";
+        for (const l of tLines.slice(0, 3)) {
+          ctx.fillText(l, M + 36, y);
+          y += 46;
+        }
+
+        // Summary
+        y += 8;
+        const sLines = wrapCanvas(d.summary, W - M * 2 - 72, "400 23.5px Inter, -apple-system, sans-serif");
+        ctx.fillStyle = "#C8CFD9";
+        ctx.font = "400 23.5px Inter, -apple-system, sans-serif";
+        for (const l of sLines.slice(0, 4)) {
+          ctx.fillText(l, M + 36, y);
+          y += 33;
+        }
+
+        // 3 Chips inside card bottom
+        const chipY = 524;
+        const chipGap = 16;
+        const chipW = (W - M * 2 - 72 - chipGap * 2) / 3;
+        d.chips.forEach((ch, idx) => {
+          const bx = M + 36 + idx * (chipW + chipGap);
+          roundRect(bx, chipY, chipW, 76, 16);
+          ctx.fillStyle = "rgba(245,241,232,0.045)";
+          ctx.fill();
+          ctx.strokeStyle = "rgba(245,241,232,0.10)";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.fillStyle = "#8C929E";
+          ctx.font = "700 17px Inter, -apple-system, sans-serif";
+          ctx.fillText(ch.k.toUpperCase(), bx + 16, chipY + 28);
+          ctx.fillStyle = ch.cls === "c-red" ? "#FF8E8E" : (ch.cls === "c-green" ? "#7EE28E" : "#F4D38B");
+          ctx.font = "800 22px Inter, -apple-system, sans-serif";
+          ctx.fillText(ch.v, bx + 16, chipY + 58);
+        });
+
+        // 3 Steps Box
+        roundRect(M, 654, W - M * 2, 424, 28);
+        ctx.fillStyle = "#10141C";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(245,241,232,0.09)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = "#EAB651";
+        ctx.font = "800 22px Inter, -apple-system, sans-serif";
+        ctx.fillText("TEU PLANO EM 3 PASSOS", M + 36, 702);
+
+        let py = 756;
+        d.plan.forEach((step, idx) => {
+          roundRect(M + 36, py - 28, 38, 38, 10);
+          ctx.fillStyle = "rgba(234,182,81,0.18)";
+          ctx.fill();
+          ctx.fillStyle = "#EAB651";
+          ctx.font = "800 22px Inter, -apple-system, sans-serif";
+          ctx.fillText(String(idx + 1), M + 49, py - 1);
+
+          const pLines = wrapCanvas(step, W - M * 2 - 128, "500 24px Inter, -apple-system, sans-serif");
+          ctx.fillStyle = "#E2E6EE";
+          ctx.font = "500 24px Inter, -apple-system, sans-serif";
+          pLines.slice(0, 3).forEach((pl, li) => {
+            ctx.fillText(pl, M + 92, py - 2 + li * 31);
+          });
+          py += Math.min(pLines.length, 3) * 31 + 28;
+        });
+
+        // Registrato Official Box
+        roundRect(M, 1102, W - M * 2, 126, 22);
+        ctx.fillStyle = "rgba(234,182,81,0.11)";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(234,182,81,0.38)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = "#F4D38B";
+        ctx.font = "800 22px Inter, -apple-system, sans-serif";
+        ctx.fillText("CONFERIR TEU SCR GRÁTIS (GOV.BR PRATA/OURO + 2FA)", M + 32, 1148);
+        ctx.fillStyle = "#F5F1E8";
+        ctx.font = "700 26px Inter, -apple-system, sans-serif";
+        ctx.fillText("bcb.gov.br/meubc/registrato", M + 32, 1194);
+
+        // Footer
+        ctx.fillStyle = "#EAB651";
+        ctx.font = "800 22px Inter, -apple-system, sans-serif";
+        ctx.fillText("@codigodocapitalbr", M, 1282);
+        ctx.fillStyle = "#8C929E";
+        ctx.font = "400 18px Inter, -apple-system, sans-serif";
+        ctx.fillText("Fontes: Banco Central do Brasil (SCR / Registrato) e Serasa · Conteúdo educativo.", M, 1312);
+
+        return canvas.toDataURL("image/png");
+      }
+
+      function openImageCardSheet(d) {
+        const dataUrl = renderCardPngDataUrl(d);
+        const inApp = isInAppBrowser();
+        const note = inApp
+          ? "<strong>No navegador do Instagram:</strong> segure o dedo na imagem abaixo e toque em <strong>Salvar foto</strong> (ou tire um print limpo)."
+          : "Toque em <strong>Baixar imagem</strong> abaixo ou segure o dedo no cartão para salvar na galeria.";
+
+        openSheet("Teu cartão-resumo do SCR", `
+          <p class="sheet-note">${note}</p>
+          <img class="card-preview-img" src="${dataUrl}" alt="Cartão Raio-X do SCR" />
+          <div class="sheet-actions">
+            ${!inApp ? `<a class="btn-gold" href="${dataUrl}" download="raio-x-scr-codigo-do-capital.png">Baixar imagem (PNG)</a>` : ""}
+            <a class="btn-wa" href="${buildWhatsAppUrl(d)}" target="_blank" rel="noopener noreferrer">Enviar parecer no WhatsApp</a>
+          </div>
+        `);
+      }
+
+      function openInstagramPdfSheet(d) {
+        openSheet("PDF bloqueado no navegador do Instagram", `
+          <p class="sheet-note">
+            O navegador interno do Instagram bloqueia downloads de PDF por segurança. Você tem <strong>2 jeitos instantâneos</strong> de guardar teu parecer agora mesmo:
+          </p>
+          <div class="sheet-actions">
+            <a class="btn-wa" href="${buildWhatsAppUrl(d)}" target="_blank" rel="noopener noreferrer">1. Mandar meu parecer no WhatsApp</a>
+            <button type="button" class="btn-gold" id="sheetImgBtn">2. Gerar imagem pra galeria</button>
+            <button type="button" class="btn-ghost" id="sheetCopyBtn">Copiar resumo + link do Registrato</button>
+          </div>
+          <p class="sheet-note" style="margin-top:12px;margin-bottom:0;">
+            Se preferir mesmo o arquivo <strong>.pdf</strong>, toque nos <strong>3 pontinhos (⋯)</strong> no canto superior do Instagram → <strong>Abrir no navegador</strong> (Safari ou Chrome).
+          </p>
+        `, (_, close) => {
+          document.getElementById("sheetImgBtn").addEventListener("click", () => {
+            close();
+            openImageCardSheet(d);
+          });
+          const scb = document.getElementById("sheetCopyBtn");
+          scb.addEventListener("click", () => copyTextWithFeedback(buildPlainSummary(d), scb, "Resumo copiado ✓"));
+        });
+      }
+
+      /* === Pure-JS Client-Side A4 PDF Generator (Zero Dependencies) === */
+      function pdfWinAnsi(str) {
+        const map = {
+          0x2013: 0x96, // en dash
+          0x2014: 0x97, // em dash
+          0x2018: 0x91,
+          0x2019: 0x92,
+          0x201C: 0x93,
+          0x201D: 0x94,
+          0x2022: 0x95,
+          0x2026: 0x85
+        };
+        const clean = String(str)
+          .replace(/≥/g, ">=")
+          .replace(/≤/g, "<=")
+          .replace(/→/g, "->")
+          .replace(/↗/g, "");
+        let out = "";
+        for (let i = 0; i < clean.length; i++) {
+          const code = clean.charCodeAt(i);
+          let b = null;
+          if (code >= 0x20 && code <= 0x7E) b = code;
+          else if (code >= 0xA0 && code <= 0xFF) b = code;
+          else if (map[code] !== undefined) b = map[code];
+          else b = 0x20;
+
+          if (b === 0x28 || b === 0x29 || b === 0x5C) {
+            out += "\\" + String.fromCharCode(b);
+          } else if (b < 0x20 || b > 0x7E) {
+            out += "\\" + b.toString(8).padStart(3, "0");
+          } else {
+            out += String.fromCharCode(b);
+          }
+        }
+        return out;
+      }
+
+      function estWidth(text, size, bold) {
+        let w = 0;
+        const scale = bold ? 1.05 : 1.0;
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          if (ch === " ") w += 0.28;
+          else if ("ilI1.,:;!|'\"()[]".includes(ch)) w += 0.29;
+          else if ("fjrt-".includes(ch)) w += 0.35;
+          else if ("mwMW@%—".includes(ch)) w += 0.84;
+          else if (ch >= "A" && ch <= "Z") w += 0.68;
+          else w += 0.54;
+        }
+        return w * size * scale;
+      }
+
+      function wrapLines(text, maxWidth, size, bold) {
+        const words = String(text).split(/\s+/).filter(Boolean);
+        const lines = [];
+        let cur = "";
+        for (const w of words) {
+          const next = cur ? cur + " " + w : w;
+          if (estWidth(next, size, bold) <= maxWidth) {
+            cur = next;
+          } else {
+            if (cur) lines.push(cur);
+            cur = w;
+          }
+        }
+        if (cur) lines.push(cur);
+        return lines;
+      }
+
+      function buildResultPdfBytes(d) {
+        const W = 595.28;
+        const H = 841.89;
+        const M = 40;
+        const CW = W - M * 2;
+        const ops = [];
+        const links = [];
+
+        const rgbFill = (r, g, b) => ops.push(`${(r / 255).toFixed(3)} ${(g / 255).toFixed(3)} ${(b / 255).toFixed(3)} rg`);
+        const rgbStroke = (r, g, b) => ops.push(`${(r / 255).toFixed(3)} ${(g / 255).toFixed(3)} ${(b / 255).toFixed(3)} RG`);
+        const rect = (x, y, w, h, fill, stroke, lw = 0.8) => {
+          if (fill) rgbFill(...fill);
+          if (stroke) {
+            rgbStroke(...stroke);
+            ops.push(`${lw.toFixed(2)} w`);
+          }
+          ops.push(`${x.toFixed(2)} ${y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re ${fill && stroke ? "B" : (fill ? "f" : "S")}`);
+        };
+        const text = (str, x, y, size, font, color) => {
+          rgbFill(...color);
+          ops.push(`BT /${font} ${size.toFixed(1)} Tf ${x.toFixed(2)} ${y.toFixed(2)} Td (${pdfWinAnsi(str)}) Tj ET`);
+        };
+
+        const toneRgb = d.tone === "red"
+          ? [196, 54, 54]
+          : (d.tone === "green" ? [42, 138, 62] : [186, 134, 34]);
+        const toneSoftBg = d.tone === "red"
+          ? [253, 239, 239]
+          : (d.tone === "green" ? [236, 248, 239] : [253, 246, 231]);
+
+        // 1) Dark Brand Header
+        const headerH = 82;
+        rect(0, H - headerH, W, headerH, [10, 13, 18], null);
+        rect(0, H - headerH, W, 3, [234, 182, 81], null);
+        text("CÓDIGO DO CAPITAL", M, H - 27, 8.5, "F2", [234, 182, 81]);
+        text("Raio-X do Crédito no SCR", M, H - 50, 18.5, "F2", [245, 241, 232]);
+        text("Parecer personalizado · 100% privado · sem CPF", M, H - 67, 8.5, "F1", [168, 174, 186]);
+
+        // Score Pill on Header Right
+        const pillW = 86;
+        const pillH = 50;
+        const pillX = W - M - pillW;
+        const pillY = H - 66;
+        rect(pillX, pillY, pillW, pillH, [20, 26, 37], toneRgb, 1.4);
+        text(`${d.score}/100`, pillX + 14, pillY + 25, 16, "F2", [245, 241, 232]);
+        text("PRONTIDÃO SCR", pillX + 11, pillY + 10, 6.8, "F2", [234, 182, 81]);
+
+        // 2) Verdict Section
+        let y = H - headerH - 24;
+        const badgeText = d.badge.toUpperCase();
+        const badgeW = Math.min(CW, estWidth(badgeText, 8.2, true) + 20);
+        rect(M, y - 5, badgeW, 18, toneSoftBg, toneRgb, 0.9);
+        text(badgeText, M + 10, y + 1, 8.2, "F2", toneRgb);
+
+        y -= 26;
+        const titleLines = wrapLines(d.title, CW, 14.5, true);
+        for (const line of titleLines) {
+          text(line, M, y, 14.5, "F2", [18, 22, 29]);
+          y -= 18.5;
+        }
+
+        y -= 2;
+        const sumLines = wrapLines(d.summary, CW, 9.6, false);
+        for (const line of sumLines) {
+          text(line, M, y, 9.6, "F1", [52, 58, 69]);
+          y -= 13.6;
+        }
+
+        if (d.tags && d.tags.length) {
+          y -= 3;
+          const tagStr = "Perfil informado: " + d.tags.join("  ·  ");
+          const tagLines = wrapLines(tagStr, CW, 8.4, true);
+          for (const line of tagLines) {
+            text(line, M, y, 8.4, "F2", [138, 96, 18]);
+            y -= 11.5;
+          }
+        }
+
+        // 3) 3 Status Boxes
+        y -= 10;
+        const gap = 10;
+        const colW = (CW - gap * 2) / 3;
+        const boxH = 40;
+        d.chips.forEach((ch, idx) => {
+          const bx = M + idx * (colW + gap);
+          const by = y - boxH;
+          rect(bx, by, colW, boxH, [246, 247, 249], [216, 220, 228], 0.8);
+          const colColor = ch.cls === "c-red"
+            ? [196, 54, 54]
+            : (ch.cls === "c-green" ? [42, 138, 62] : [164, 114, 20]);
+          text(ch.k.toUpperCase(), bx + 9, by + 26, 7.2, "F2", [110, 118, 130]);
+          text(ch.v, bx + 9, by + 11, 9.8, "F2", colColor);
+        });
+        y -= boxH + 18;
+
+        // 4) 3 Passos Práticos
+        rect(M, y - 2, 3, 12, [234, 182, 81], null);
+        text("3 PASSOS PRÁTICOS A PARTIR DE HOJE", M + 9, y, 9.2, "F2", [138, 96, 18]);
+        y -= 16;
+
+        d.plan.forEach((step, idx) => {
+          const lines = wrapLines(step, CW - 24, 9.2, false);
+          rect(M, y - 3, 15, 14, [253, 246, 231], [212, 166, 66], 0.7);
+          text(String(idx + 1), M + 5, y + 0.5, 8.5, "F2", [138, 96, 18]);
+          lines.forEach((line, li) => {
+            text(line, M + 22, y - li * 12.6, 9.2, "F1", [34, 39, 48]);
+          });
+          y -= lines.length * 12.6 + 7;
+        });
+
+        // 5) O que o banco enxerga
+        y -= 6;
+        const bankLines = wrapLines(d.bankView, CW - 22, 9.0, false);
+        const bankH = 26 + bankLines.length * 12.4;
+        rect(M, y - bankH + 10, CW, bankH, [247, 247, 245], [220, 222, 226], 0.8);
+        text("O QUE O BANCO ENXERGA NO TEU SCR", M + 11, y - 5, 8.2, "F2", [138, 96, 18]);
+        bankLines.forEach((line, li) => {
+          text(line, M + 11, y - 20 - li * 12.4, 9.0, "F1", [45, 50, 58]);
+        });
+        y -= bankH + 14;
+
+        // 6) Checklist Oficial Registrato + Clickable Links
+        rect(M, y - 2, 3, 12, [234, 182, 81], null);
+        text("COMO ABRIR TEU SCR GRÁTIS NO REGISTRATO (2 MIN)", M + 9, y, 9.2, "F2", [138, 96, 18]);
+        y -= 15;
+
+        const regSteps = [
+          "1. Tenha conta gov.br nível prata ou ouro (dá pra subir de nível pelo app gov.br).",
+          "2. Ative a verificação em 2 etapas (2FA) na tua conta gov.br.",
+          "3. Entre no Registrato pelo Meu BC (100% gratuito): https://www.bcb.gov.br/meubc/registrato",
+          "4. Abra “Empréstimos e Financiamentos (SCR)” -> aba “Histórico” (até 60 meses)."
+        ];
+        regSteps.forEach((rs, idx) => {
+          const lines = wrapLines(rs, CW, 8.8, false);
+          lines.forEach((line, li) => {
+            const isLinkLine = idx === 2 && line.includes("bcb.gov.br");
+            text(line, M, y - li * 12, 8.8, isLinkLine ? "F2" : "F1", isLinkLine ? [24, 92, 168] : [40, 45, 54]);
+            if (isLinkLine) {
+              links.push({
+                rect: [M, y - li * 12 - 3, M + CW, y - li * 12 + 10],
+                uri: "https://www.bcb.gov.br/meubc/registrato"
+              });
+            }
+          });
+          y -= lines.length * 12 + 4;
+        });
+
+        const scrLinkText = "Regras oficiais do SCR: https://www.bcb.gov.br/estabilidadefinanceira/scr";
+        text(scrLinkText, M, y, 8.5, "F2", [24, 92, 168]);
+        links.push({
+          rect: [M, y - 3, M + estWidth(scrLinkText, 8.5, true) + 10, y + 10],
+          uri: "https://www.bcb.gov.br/estabilidadefinanceira/scr"
+        });
+        y -= 20;
+
+        // 7) Regras Oficiais Strip (4 numbers)
+        const rGap = 8;
+        const rW = (CW - rGap * 3) / 4;
+        const rH = 38;
+        const rules = [
+          ["R$ 200", "Piso por banco no SCR"],
+          ["24 meses", "Janela que o banco vê"],
+          ["+14 dias", "Vai pra coluna Vencida"],
+          ["60 meses", "Grátis no Registrato"]
+        ];
+        if (y - rH > 88) {
+          rules.forEach((rl, idx) => {
+            const rx = M + idx * (rW + rGap);
+            const ry = y - rH;
+            rect(rx, ry, rW, rH, [246, 247, 249], [216, 220, 228], 0.7);
+            text(rl[0], rx + 8, ry + 22, 11, "F2", [158, 108, 18]);
+            text(rl[1], rx + 8, ry + 9, 7.3, "F1", [70, 76, 86]);
+          });
+          y -= rH + 11;
+          text("Entra (>= R$ 200/banco): Cartão à vista (mod. 1304), Pix parcelado, Financiamento/Empréstimo · Não entra: Pix à vista / débito.", M, y, 7.6, "F1", [82, 88, 98]);
+        }
+
+        // 8) Footer pinned safely at bottom
+        const footY = 58;
+        rect(M, footY + 12, CW, 0.7, [212, 216, 222], null);
+        text("@codigodocapitalbr  ·  Referência: dez/2026", M, footY, 8.0, "F2", [138, 96, 18]);
+        text("Fontes primárias: Banco Central do Brasil (SCR, Documento 3040 mod. 1304, Fórum Pix, Registrato e Resolução CMN nº 4.966/2021) e Serasa.", M, footY - 12, 7.2, "F1", [105, 111, 122]);
+        text("Conteúdo educativo, não é recomendação. Cada instituição aplica critérios próprios na concessão de crédito.", M, footY - 22, 7.2, "F2", [88, 94, 104]);
+
+        // Assemble PDF 1.4 objects with exact byte offsets
+        const stream = ops.join("\n");
+        const objs = [];
+        const addObj = body => {
+          objs.push(body);
+          return objs.length;
+        };
+
+        const catalogId = addObj("");
+        const pagesId = addObj("");
+        const fontRegId = addObj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+        const fontBoldId = addObj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+        const contentId = addObj(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
+
+        const annotIds = links.map(lk => {
+          const r = lk.rect.map(n => n.toFixed(2)).join(" ");
+          return addObj(`<< /Type /Annot /Subtype /Link /Rect [${r}] /Border [0 0 0] /A << /Type /Action /S /URI /URI (${lk.uri}) >> >>`);
+        });
+        const annotsPart = annotIds.length ? ` /Annots [${annotIds.map(id => id + " 0 R").join(" ")}]` : "";
+        const pageId = addObj(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${W.toFixed(2)} ${H.toFixed(2)}] /Resources << /Font << /F1 ${fontRegId} 0 R /F2 ${fontBoldId} 0 R >> >> /Contents ${contentId} 0 R${annotsPart} >>`);
+
+        objs[catalogId - 1] = `<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
+        objs[pagesId - 1] = `<< /Type /Pages /Kids [${pageId} 0 R] /Count 1 >>`;
+
+        let pdf = "%PDF-1.4\n";
+        const offsets = [0];
+        for (let i = 0; i < objs.length; i++) {
+          offsets.push(pdf.length);
+          pdf += `${i + 1} 0 obj\n${objs[i]}\nendobj\n`;
+        }
+        const xrefStart = pdf.length;
+        pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+        for (let i = 1; i <= objs.length; i++) {
+          pdf += String(offsets[i]).padStart(10, "0") + " 00000 n \n";
+        }
+        pdf += `trailer\n<< /Size ${objs.length + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
+
+        const bytes = new Uint8Array(pdf.length);
+        for (let i = 0; i < pdf.length; i++) bytes[i] = pdf.charCodeAt(i);
+        return bytes;
+      }
+
+      async function saveResultPdf(d, btn) {
+        // Inside Instagram / Facebook / TikTok In-App Browser, blob downloads & print are blocked by Meta/TikTok WebView.
+        // Never fail silently — show instant working alternatives (WhatsApp / PNG Card / Open in Safari or Chrome).
+        if (isInAppBrowser()) {
+          openInstagramPdfSheet(d);
+          return;
+        }
+
+        const prevText = btn.textContent;
+        btn.textContent = "Gerando PDF...";
+        btn.disabled = true;
+        try {
+          const bytes = buildResultPdfBytes(d);
+          const filename = "raio-x-scr-codigo-do-capital.pdf";
+          const blob = new Blob([bytes], { type: "application/pdf" });
+
+          // Mobile native share sheet (iOS Safari / Android Chrome)
+          const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+          if (isMobile && navigator.canShare && typeof File !== "undefined") {
+            const file = new File([blob], filename, { type: "application/pdf" });
+            if (navigator.canShare({ files: [file] })) {
+              try {
+                await navigator.share({
+                  files: [file],
+                  title: "Raio-X do Crédito no SCR — Código do Capital"
+                });
+                btn.textContent = "PDF pronto ✓";
+                setTimeout(() => { btn.textContent = prevText; btn.disabled = false; }, 2200);
+                return;
+              } catch (shareErr) {
+                if (shareErr && shareErr.name === "AbortError") {
+                  btn.textContent = prevText;
+                  btn.disabled = false;
+                  return;
+                }
+              }
+            }
+          }
+
+          // Direct PDF download (desktop & Android/iOS browsers)
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = filename;
+          a.rel = "noopener";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 15000);
+
+          btn.textContent = "PDF baixado ✓";
+          setTimeout(() => { btn.textContent = prevText; btn.disabled = false; }, 2200);
+        } catch (err) {
+          btn.textContent = prevText;
+          btn.disabled = false;
+          window.print();
+        }
+      }
+
+      render();
+    })();
+  </script>
+</body>
+</html>
