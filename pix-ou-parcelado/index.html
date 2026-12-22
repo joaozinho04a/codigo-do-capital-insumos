@@ -105,6 +105,24 @@ footer a{color:var(--cinza)}
 .fundo-modal.on{display:flex}
 .folha{background:var(--card);width:100%;max-width:460px;border-radius:18px 18px 0 0;padding:16px 18px 22px;max-height:92%;overflow:auto}
 .folha img{width:100%;border-radius:10px;display:block;margin:8px 0 12px;-webkit-touch-callout:default}
+.fim{padding:20px 18px}
+.ctx{font-size:12px;color:var(--cinza);margin:0 0 8px;line-height:1.35}
+.veredito{font-size:36px;line-height:1.06;margin:0 0 16px}
+.fim-pix .veredito,.fim-parcelar .veredito{color:var(--ouro)}
+.chave{border-top:1px solid var(--linha);padding-top:14px;margin:0 0 4px}
+.chave .num{font-family:"Inter",sans-serif;font-weight:800;font-size:44px;letter-spacing:-.02em;line-height:1.05;color:var(--marfim);white-space:nowrap}
+.chave .num-rot{font-size:14px;color:#D9D4C9;margin-top:6px;line-height:1.35}
+.chave .num-rot b{color:var(--ouro);white-space:nowrap}
+.barra.vence .rot b{color:var(--ouro)}
+.regra{border-left:3px solid var(--ouro);background:#0B0E13;border-radius:0 12px 12px 0;padding:10px 12px;margin:0 0 14px;font-weight:700;font-size:15px;line-height:1.35;color:var(--marfim)}
+.regra small{display:block;color:var(--ouro);font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;margin-bottom:3px}
+.res p.resumo{font-size:14px}
+.fim .salvar{margin:4px 0 14px;grid-template-columns:repeat(3,1fr)}
+.fim .salvar .btn-ouro{grid-column:1/-1;font-size:16px;padding:15px 6px}
+.fim .salvar .btn-linha{font-size:13px;padding:11px 4px;line-height:1.25}
+.seg{display:flex;gap:6px;background:var(--card);border:1px solid var(--linha);border-radius:12px;padding:4px;margin:0 0 12px}
+.seg-b{flex:1;border:0;background:none;color:var(--cinza);font:700 14px "Inter",sans-serif;padding:10px 4px;border-radius:9px;cursor:pointer}
+.seg-b.on{background:var(--marfim);color:var(--preto)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--marfim);color:var(--preto);font-weight:700;font-size:14px;padding:10px 16px;border-radius:99px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 </style>
@@ -121,7 +139,7 @@ footer a{color:var(--cinza)}
 </header>
 <main class="wrap" id="app"></main>
 <footer>
-  <p>Conta do canal com o CDI de 13,65% ao ano (Banco Central, 16/12/2026), o IR da renda fixa por prazo (Lei 11.033/2004), a poupança em 0,5% ao mês + TR (Lei 8.177/1991; TR de 0,1689% no mês, Banco Central) e a 1ª parcela em 30 dias, sem IOF e sem taxa de custódia. Taxas supostas iguais até a última parcela; valores em dinheiro de hoje.</p>
+  <p>Conta do canal com o CDI de 13,65% ao ano (Banco Central, 16/12/2026), o IR da renda fixa por prazo, de 22,5% a 15% (Lei 11.033/2004), a poupança em 0,5% ao mês + TR (Lei 8.177/1991; TR de 0,1689% no mês, Banco Central) e a 1ª parcela em 30 dias, de 2x a 24x, sem IOF e sem taxa de custódia. A taxa digitada é usada como líquida. Taxas supostas iguais até a última parcela; valores em dinheiro de hoje.</p>
   <p><b>Conteúdo educativo, não é recomendação.</b> Rentabilidade passada não garante rentabilidade futura.</p>
   <p>@codigodocapitalbr</p>
 </footer>
@@ -130,21 +148,45 @@ footer a{color:var(--cinza)}
 
 <script id="calc">
 /* Núcleo da calculadora Pix ou parcelado: só contas, sem DOM. Testado por test_calc.mjs.
-   Fórmulas de pesquisa.md (F1, F3, F4, F6, F7, F8, F9, F10, F11). */
+   Fórmulas de pesquisa.md (F1, F3, F4, F6, F7, F8, F9, F10, F11, F14, F15). */
 var PREMISSAS = {
   cdi: 13.65,            // % ao ano, BC SGS 4389, 16/12/2026 (F1)
   cdiData: "16/12/2026",
   tr: 0.1689,            // % ao mês, BC SGS 226, 16/12/2026 a 16/01/2027 (F8)
   trPeriodo: "16/12/2026 a 16/01/2027",
-  maxParcelas: 12        // até 360 dias: IR de 22,5% (até 180 dias, F3) e 20% (181 a 360, F4)
+  maxParcelas: 24        // 24ª parcela em 720 dias; IR por prazo em quatro faixas (F3, F4, F15)
 };
 
-function aliquotaIR(dias) { return dias <= 180 ? 0.225 : 0.20; }
+/* IR da renda fixa por prazo, Lei 11.033/2004, art. 1º, I a IV (F3, F4, F15). */
+function aliquotaIR(dias) {
+  if (dias <= 180) return 0.225;
+  if (dias <= 360) return 0.20;
+  if (dias <= 720) return 0.175;
+  return 0.15;
+}
 function taxaMensalCDI(cdiAA) { return Math.pow(1 + cdiAA / 100, 1 / 12) - 1; }
 function taxaMensalPoupanca(trMes) { return 1.005 * (1 + trMes / 100) - 1; }
+/* Taxa digitada pela pessoa, líquida: % ao mês ou % ao ano, devolvida ao mês (fração). */
+function taxaMensalPropria(valor, base) {
+  return base === "ano" ? Math.pow(1 + valor / 100, 1 / 12) - 1 : valor / 100;
+}
+var LIMITE_TAXA = { mes: 5, ano: 80 };       // acima disso, a taxa é tratada como erro de digitação
+
+/* Confere a taxa digitada. Devolve { ok, msg, mensal }. */
+function validarTaxa(txt, base) {
+  var v = lerNumeroBR(txt);
+  if (txt === null || txt === undefined || String(txt).trim() === "") return { ok: false, msg: "Digite a taxa, por exemplo 1 (% " + (base === "ano" ? "ao ano" : "ao mês") + ")." };
+  if (isNaN(v)) return { ok: false, msg: "Use só números, com vírgula: por exemplo 1,2." };
+  if (v < 0) return { ok: false, msg: "A taxa não pode ser negativa. Se o dinheiro ficaria parado, volte e escolha Parado na conta." };
+  if (v === 0) return { ok: false, msg: "Taxa zero é dinheiro parado: volte e escolha Parado na conta." };
+  if (v > LIMITE_TAXA[base]) return { ok: false, msg: base === "ano"
+    ? "Mais de " + LIMITE_TAXA.ano + "% ao ano não é rendimento que dá pra contar todo mês. Confira se não é ao mês."
+    : "Mais de " + LIMITE_TAXA.mes + "% ao mês, todo mês, não é rendimento que dá pra contar. Confira se não é ao ano." };
+  return { ok: true, msg: "", mensal: taxaMensalPropria(v, base), valor: v };
+}
 
 /* Quanto separar hoje para pagar n parcelas iguais, a 1ª em 30 dias, com o dinheiro no destino. */
-function valorHoje(parcela, n, destino, prem) {
+function valorHoje(parcela, n, destino, prem, taxaMes) {
   var linhas = [], total = 0, m = taxaMensalCDI(prem.cdi), mp = taxaMensalPoupanca(prem.tr);
   for (var k = 1; k <= n; k++) {
     var dias = 30 * k, bruto = 0, liquido = 0;
@@ -154,6 +196,9 @@ function valorHoje(parcela, n, destino, prem) {
     } else if (destino === "poupanca") {
       bruto = Math.pow(1 + mp, k) - 1;
       liquido = bruto;                          // poupança isenta de IR (F9)
+    } else if (destino === "propria") {
+      bruto = Math.pow(1 + taxaMes, k) - 1;
+      liquido = bruto;                          // a taxa digitada já é líquida
     }
     var hoje = parcela / (1 + liquido);
     total += hoje;
@@ -162,14 +207,15 @@ function valorHoje(parcela, n, destino, prem) {
   return { total: total, linhas: linhas };
 }
 
-/* entrada: { temValor: bool, preco, descontoPct, n, destino: "cdi" | "poupanca" | "parado" } */
+/* entrada: { temValor: bool, preco, descontoPct, n, destino: "cdi" | "poupanca" | "propria" | "parado",
+   taxaMes (fração ao mês, só em "propria"), taxaTxt (como a pessoa digitou, só para o texto) } */
 function calcular(e, prem) {
   prem = prem || PREMISSAS;
   var preco = e.preco, n = e.n, parcela = preco / n;
   var r = { entrada: e, parcela: parcela, preco: preco, n: n };
   if (!e.temValor) { r.parecer = "F"; return r; }
   var d = e.descontoPct / 100;
-  var vh = valorHoje(parcela, n, e.destino, prem);
+  var vh = valorHoje(parcela, n, e.destino, prem, e.taxaMes);
   r.pix = preco * (1 - d);
   r.economiaPix = preco * d;
   r.separar = vh.total;
@@ -177,6 +223,7 @@ function calcular(e, prem) {
   r.sobra = preco - vh.total;            // o que fica no bolso hoje parcelando
   r.empatePct = r.sobra / preco * 100;   // desconto no Pix que empata
   r.diff = r.economiaPix - r.sobra;      // > 0: Pix na frente
+  r.diffPct = Math.abs(r.diff) / preco * 100;
   r.parecer = classificar(r, e);
   if (e.destino === "parado") {
     r.altCDI = calcular({ temValor: true, preco: preco, descontoPct: e.descontoPct, n: n, destino: "cdi" }, prem);
@@ -193,6 +240,23 @@ function classificar(r, e) {
   if (Math.abs(r.diff) <= MARGEM_EMPATE * r.preco) return "B";
   return r.diff > 0 ? "A" : "C";
 }
+
+/* Veredito da conclusão: "pix", "parcelar", "empate" ou "sem" (sem o valor na mão). */
+function veredito(r) {
+  switch (r.parecer) {
+    case "A": return "pix";
+    case "C": case "D": return "parcelar";
+    case "B": return "empate";
+    case "E": return r.entrada.descontoPct > 0 ? "pix" : "empate";
+    default: return "sem";
+  }
+}
+var VEREDITO_TXT = {
+  pix: "Compensa pagar no Pix",
+  parcelar: "Compensa parcelar e deixar render",
+  empate: "Empate: tanto faz",
+  sem: "Parcelar só divide o preço"
+};
 
 /* Número no formato brasileiro: 1.200 / 1200 / 1.200,50 / 1200,5 / 1200.50 */
 function lerNumeroBR(txt) {
@@ -237,17 +301,34 @@ var DESTINO_TXT = {
   poupanca: "rendendo na poupança",
   parado: "parado na conta"
 };
+function numBR(v, max) {
+  var t = v.toFixed(max === undefined ? 4 : max);
+  if (t.indexOf(".") >= 0) t = t.replace(/0+$/, "").replace(/\.$/, "");
+  return t.replace(".", ",");
+}
+function taxaTxt(e) { return numBR(e.taxaValor) + "%" + (e.taxaBase === "ano" ? " ao ano" : " ao mês"); }
+function destinoTxt(e) {
+  if (e.destino === "propria") return "rendendo " + taxaTxt(e) + " líquido";
+  return DESTINO_TXT[e.destino];
+}
+/* Regra de bolso em uma linha, a mesma no cartão, no PNG, no PDF e no WhatsApp. */
+function regraDeBolso(r) {
+  var e = r.entrada;
+  if (r.parecer === "F") return "Sem o valor na mão, a conta é outra: a parcela de " + brl(r.parcela) + " precisa caber no mês por " + r.n + " meses.";
+  if (r.parecer === "E") return "Dinheiro parado não rende: qualquer desconto no Pix já ganha do parcelado.";
+  return "Desconto no Pix acima de " + pct(r.empatePct) + ": Pix. Abaixo disso: parcele em " + r.n + "x e deixe render.";
+}
 
 /* O parecer de cada um dos seis casos: selo, título, resumo, 3 sinais, plano e link principal. */
 function parecerTexto(r) {
   var e = r.entrada, n = r.n, P = {};
-  var linkRende = e.destino === "poupanca" ? LINKS.poupanca : LINKS.cdi;
+  var linkRende = e.destino === "poupanca" ? LINKS.poupanca : e.destino === "propria" ? LINKS.preco : LINKS.cdi;
   switch (r.parecer) {
     case "A":
       P.selo = "PIX COMPENSA"; P.tom = "ouro";
       P.titulo = "No teu caso, o Pix sai mais barato";
       P.resumo = "Com " + pct(e.descontoPct, 1) + " de desconto, você economiza " + brl(r.economiaPix) +
-        " pagando no Pix. Parcelando em " + n + "x com o dinheiro " + DESTINO_TXT[e.destino] + ", sobrariam " +
+        " pagando no Pix. Parcelando em " + n + "x com o dinheiro " + destinoTxt(e) + ", sobrariam " +
         brl(r.sobra) + ". O Pix ganha por " + brl(r.diff) + ".";
       P.sinais = [["Teu desconto", pct(e.descontoPct, 1)], ["Desconto que empata", pct(r.empatePct)],
         ["Pix na frente por", brl(r.diff)]];
@@ -262,11 +343,14 @@ function parecerTexto(r) {
       var pixFrente = r.diff >= 0;
       P.selo = "QUASE EMPATE"; P.tom = "cinza";
       P.titulo = "Tá quase empatado: a diferença é pequena";
-      P.resumo = (pixFrente ? "O Pix" : "O parcelado") + " sai " + brl(Math.abs(r.diff)) +
-        " na frente, menos de 1% do preço. O desconto que empata é " + pct(r.empatePct) + ", e o teu é " +
-        pct(e.descontoPct, 1) + ".";
+      var exato = Math.abs(r.diff) < 0.005;
+      P.resumo = exato
+        ? "Em dinheiro de hoje, os dois jeitos custam o mesmo: o desconto que empata é " + pct(r.empatePct) + ", igual ao teu."
+        : (pixFrente ? "O Pix" : "O parcelado") + " sai " + brl(Math.abs(r.diff)) +
+          " na frente, menos de 1% do preço. O desconto que empata é " + pct(r.empatePct) + ", e o teu é " +
+          pct(e.descontoPct, 1) + ".";
       P.sinais = [["Teu desconto", pct(e.descontoPct, 1)], ["Desconto que empata", pct(r.empatePct)],
-        [pixFrente ? "Pix na frente por" : "Parcelado na frente por", brl(Math.abs(r.diff))]];
+        [exato ? "Diferença" : pixFrente ? "Pix na frente por" : "Parcelado na frente por", brl(Math.abs(r.diff))]];
       P.plano = [
         "Com uma diferença desse tamanho, decida pelo que pesa no teu mês: resolver tudo agora no Pix ou manter o dinheiro guardado até cada vencimento.",
         "Se a taxa cair nos próximos meses, o rendimento do parcelado diminui e o empate desce junto.",
@@ -283,7 +367,7 @@ function parecerTexto(r) {
       P.sinais = [["Separar hoje", brl(r.separar)], ["Sobra parcelando", brl(r.sobra)],
         ["Parcelado na frente por", brl(-r.diff)]];
       P.plano = [
-        "Separe hoje " + brl(r.separar) + " e deixe esse dinheiro " + DESTINO_TXT[e.destino] + ".",
+        "Separe hoje " + brl(r.separar) + " e deixe esse dinheiro " + destinoTxt(e) + ".",
         "Tire só o valor de cada parcela no dia do vencimento: o resto continua rendendo.",
         "Antes de fechar, pergunte pelo desconto no Pix: acima de " + pct(r.empatePct) + ", o Pix passa a ganhar."
       ];
@@ -293,7 +377,7 @@ function parecerTexto(r) {
       P.selo = "SEM DESCONTO: PARCELE"; P.tom = "ouro";
       P.titulo = "Sem desconto no Pix, parcelar sem juros ganha";
       P.resumo = "Sem desconto, pagar à vista não te dá nada. Parcelando em " + n + "x com o dinheiro " +
-        DESTINO_TXT[e.destino] + ", você separa hoje " + brl(r.separar) + " e sobram " + brl(r.sobra) +
+        destinoTxt(e) + ", você separa hoje " + brl(r.separar) + " e sobram " + brl(r.sobra) +
         " no teu bolso.";
       P.sinais = [["Separar hoje", brl(r.separar)], ["Sobra parcelando", brl(r.sobra)],
         ["Desconto que empata", pct(r.empatePct)]];
@@ -340,14 +424,19 @@ function parecerTexto(r) {
       ];
       P.link = LINKS.preco;
   }
+  P.veredito = veredito(r);
+  P.frase = P.veredito === "empate" && Math.abs(r.diff) >= 0.005 ? "Quase empate: tanto faz" : VEREDITO_TXT[P.veredito];
+  P.regra = regraDeBolso(r);
   return P;
 }
 
 if (typeof module !== "undefined") {
   module.exports = { PREMISSAS: PREMISSAS, aliquotaIR: aliquotaIR, taxaMensalCDI: taxaMensalCDI,
     taxaMensalPoupanca: taxaMensalPoupanca, valorHoje: valorHoje, calcular: calcular, classificar: classificar,
-    lerNumeroBR: lerNumeroBR, brl: brl, pct: pct, MARGEM_EMPATE: MARGEM_EMPATE, parecerTexto: parecerTexto,
-    LINKS: LINKS };
+    lerNumeroBR: lerNumeroBR, numBR: numBR, brl: brl, pct: pct, MARGEM_EMPATE: MARGEM_EMPATE, parecerTexto: parecerTexto,
+    LINKS: LINKS, aliquotaIR: aliquotaIR, taxaMensalPropria: taxaMensalPropria, validarTaxa: validarTaxa,
+    veredito: veredito, VEREDITO_TXT: VEREDITO_TXT, regraDeBolso: regraDeBolso, destinoTxt: destinoTxt,
+    LIMITE_TAXA: LIMITE_TAXA };
 }
 
 </script>
@@ -357,11 +446,14 @@ if (typeof module !== "undefined") {
   var NO_APP = /Instagram|FBAN|FBAV|TikTok|musical_ly|Bytedance/i.test(navigator.userAgent || "");
   var app = document.getElementById("app");
   var estado = { passo: -1, temValor: null, preco: null, descontoPct: null, n: null, destino: null,
-    modoPreco: false, prem: { cdi: PREMISSAS.cdi, tr: PREMISSAS.tr } };
+    modoPreco: false, taxaValor: null, taxaBase: "mes", prem: { cdi: PREMISSAS.cdi, tr: PREMISSAS.tr } };
   var resultado = null, abaAtual = "plano";
 
   function passos() {
-    return estado.temValor === false ? ["tem", "preco", "parcelas"] : ["tem", "preco", "desconto", "parcelas", "destino"];
+    if (estado.temValor === false) return ["tem", "preco", "parcelas"];
+    var ps = ["tem", "preco", "desconto", "parcelas", "destino"];
+    if (estado.destino === "propria") ps.push("taxa");
+    return ps;
   }
   function el(tag, attrs, html) {
     var e = document.createElement(tag);
@@ -394,7 +486,7 @@ if (typeof module !== "undefined") {
     if (estado.passo < 0) return telaInicio();
     var ps = passos();
     if (estado.passo >= ps.length) return telaResultado();
-    ({ tem: telaTem, preco: telaPreco, desconto: telaDesconto, parcelas: telaParcelas, destino: telaDestino })[ps[estado.passo]]();
+    ({ tem: telaTem, preco: telaPreco, desconto: telaDesconto, parcelas: telaParcelas, destino: telaDestino, taxa: telaTaxa })[ps[estado.passo]]();
   }
 
   function telaInicio() {
@@ -515,7 +607,7 @@ if (typeof module !== "undefined") {
 
   function telaParcelas() {
     app.appendChild(el("div", { class: "q" }, "Em quantas vezes sem juros?"));
-    app.appendChild(el("p", { class: "sub" }, "A 1ª parcela vence em 30 dias. A conta vai até 12 vezes."));
+    app.appendChild(el("p", { class: "sub" }, "A 1ª parcela vence em 30 dias e as outras a cada 30. A conta vai de 2 a " + PREMISSAS.maxParcelas + " vezes."));
     app.appendChild(el("span", { class: "selo-q" }, "Escolha 1 opção"));
     var g = el("div", { class: "grade" });
     for (var n = 2; n <= PREMISSAS.maxParcelas; n++) (function (n) {
@@ -527,7 +619,7 @@ if (typeof module !== "undefined") {
       g.appendChild(b);
     })(n);
     app.appendChild(g);
-    if (estado.preco) app.appendChild(el("p", { class: "nota", style: "margin-top:14px" }, "Em 12x, cada parcela de " + brl(estado.preco) + " fica em " + brl(estado.preco / 12) + "."));
+    if (estado.preco) app.appendChild(el("p", { class: "nota", style: "margin-top:14px" }, "Com " + brl(estado.preco) + ": em 12x, parcelas de " + brl(estado.preco / 12) + "; em 24x, de " + brl(estado.preco / 24) + "."));
   }
 
   function telaDestino() {
@@ -535,33 +627,103 @@ if (typeof module !== "undefined") {
     app.appendChild(el("p", { class: "sub" }, "É o rendimento desse dinheiro que disputa com o desconto do Pix."));
     app.appendChild(el("span", { class: "selo-q" }, "Escolha 1 opção"));
     app.appendChild(opcoes([
-      { v: "cdi", t: "Numa aplicação que rende 100% do CDI", s: "renda fixa, com o imposto de renda descontado" },
+      { v: "cdi", t: "Numa aplicação que rende 100% do CDI", s: "renda fixa, CDI de " + pct(PREMISSAS.cdi) + " ao ano, com o imposto de renda descontado" },
       { v: "poupanca", t: "Na poupança", s: "0,5% ao mês + TR, sem imposto de renda" },
+      { v: "propria", t: "Numa taxa que eu digito", s: "% ao mês ou ao ano, já sem imposto e custos" },
       { v: "parado", t: "Parado na conta", s: "sem render nada" }
     ], estado.destino, function (v) { estado.destino = v; avancar(); }));
   }
 
+  function telaTaxa() {
+    app.appendChild(el("div", { class: "q" }, "Quanto esse dinheiro rende, já sem imposto?"));
+    app.appendChild(el("p", { class: "sub" }, "A taxa líquida, a que sobra depois do imposto e dos custos, suposta igual todo mês até a última parcela."));
+    var seg = el("div", { class: "seg", role: "tablist" });
+    var holder = el("div");
+    var vivo = el("div", { class: "ao-vivo" });
+    var erro = el("div", { class: "erro" });
+    app.appendChild(seg); app.appendChild(holder); app.appendChild(vivo); app.appendChild(erro);
+    var ref = el("p", { class: "nota", style: "margin-top:10px" },
+      "Pra comparar: a poupança rende " + numBR(taxaMensalPoupanca(PREMISSAS.tr) * 100, 2) + "% ao mês, e 100% do CDI dá cerca de 0,86% ao mês líquido em 12 parcelas.");
+    app.appendChild(ref);
+    var b = botaoAvancar("Ver o resultado"), f;
+    function conferir(mostrar) {
+      var v = validarTaxa(f.input.value, estado.taxaBase);
+      b.disabled = !v.ok;
+      if (!v.ok) { vivo.innerHTML = ""; erro.textContent = mostrar ? v.msg : ""; return v; }
+      erro.textContent = "";
+      vivo.innerHTML = estado.taxaBase === "ano"
+        ? "Equivale a <b>" + numBR(v.mensal * 100, 4) + "% ao mês</b>."
+        : "Equivale a <b>" + numBR((Math.pow(1 + v.mensal, 12) - 1) * 100, 2) + "% ao ano</b>.";
+      return v;
+    }
+    function montar() {
+      seg.innerHTML = "";
+      [["mes", "% ao mês"], ["ano", "% ao ano"]].forEach(function (o) {
+        var x = el("button", { class: "seg-b" + (estado.taxaBase === o[0] ? " on" : ""), type: "button", role: "tab" }, o[1]);
+        x.onclick = function () { estado.taxaBase = o[0]; var txt = f.input.value; montar(); f.input.value = txt; conferir(txt.trim() !== ""); f.input.focus(); };
+        seg.appendChild(x);
+      });
+      holder.innerHTML = "";
+      f = campoNumero("", estado.taxaBase === "ano" ? "% a.a." : "% a.m.", estado.taxaValor, estado.taxaBase === "ano" ? "12" : "1");
+      holder.appendChild(f.caixa);
+      f.input.addEventListener("input", function () { conferir(true); });
+      f.input.addEventListener("keydown", function (ev) { if (ev.key === "Enter") b.click(); });
+      conferir(false);
+    }
+    b.onclick = function () {
+      var v = conferir(true);
+      if (!v.ok) return;
+      estado.taxaValor = v.valor; avancar();
+    };
+    montar(); setTimeout(function () { f.input.focus(); }, 50);
+  }
+
   function calcularAgora() {
-    resultado = calcular({ temValor: estado.temValor, preco: estado.preco, descontoPct: estado.descontoPct || 0,
-      n: estado.n, destino: estado.destino || "cdi" }, { cdi: estado.prem.cdi, tr: estado.prem.tr, maxParcelas: PREMISSAS.maxParcelas });
+    var e = { temValor: estado.temValor, preco: estado.preco, descontoPct: estado.descontoPct || 0,
+      n: estado.n, destino: estado.destino || "cdi" };
+    if (e.destino === "propria") {
+      e.taxaValor = estado.taxaValor; e.taxaBase = estado.taxaBase;
+      e.taxaMes = taxaMensalPropria(estado.taxaValor, estado.taxaBase);
+    }
+    resultado = calcular(e, { cdi: estado.prem.cdi, tr: estado.prem.tr, maxParcelas: PREMISSAS.maxParcelas });
     resultado.texto = parecerTexto(resultado);
     return resultado;
   }
 
+  function tamNum(t) { return t.length <= 9 ? 44 : t.length <= 11 ? 40 : t.length <= 13 ? 34 : 28; }
+
+  /* Rótulo do número-chave: a favor de quem está a diferença. */
+  function rotuloDiferenca(r) {
+    if (Math.abs(r.diff) < 0.005) return "de diferença";
+    if (r.diff > 0) return "a mais no teu bolso pagando no Pix";
+    if (r.diff < 0) return "a mais no teu bolso parcelando";
+    return "de diferença";
+  }
+
   function telaResultado() {
     var r = calcularAgora(), P = r.texto, e = r.entrada;
-    var card = el("section", { class: "res" });
-    card.appendChild(el("span", { class: "selo " + P.tom }, esc(P.selo)));
-    card.appendChild(el("h2", null, esc(P.titulo)));
-    if (r.parecer !== "F") {
+    var card = el("section", { class: "res fim fim-" + P.veredito });
+    var ctx = r.parecer === "F"
+      ? brl(r.preco) + " · " + r.n + "x · sem o valor na mão"
+      : brl(r.preco) + " · " + pct(e.descontoPct, 1) + " no Pix · " + r.n + "x · " + destinoTxt(e);
+    card.appendChild(el("div", { class: "ctx" }, esc(ctx)));
+    card.appendChild(el("h2", { class: "veredito" }, esc(P.frase)));
+    if (r.parecer === "F") {
+      card.appendChild(el("div", { class: "chave" },
+        '<div class="num" style="font-size:' + tamNum(brl(r.parcela)) + 'px">' + brl(r.parcela) + '</div><div class="num-rot">por mês, durante ' + r.n + " meses (total " + brl(r.preco) + ")</div>"));
+    } else {
+      card.appendChild(el("div", { class: "chave" },
+        '<div class="num" style="font-size:' + tamNum(brl(Math.abs(r.diff))) + 'px">' + brl(Math.abs(r.diff)) + '</div><div class="num-rot">' + rotuloDiferenca(r) +
+        " · <b>" + pct(r.diffPct) + " do preço</b></div>"));
       var max = Math.max(r.economiaPix, r.sobra, 0.01);
       var bx = el("div", { class: "barras" });
       bx.innerHTML =
-        '<div class="barra"><div class="rot"><span>No teu bolso pagando no Pix</span><b>' + brl(r.economiaPix) + '</b></div><div class="trilho"><div class="enche" data-w="' + (r.economiaPix / max * 100) + '"></div></div></div>' +
-        '<div class="barra outra"><div class="rot"><span>No teu bolso parcelando (' + e.n + "x, " + esc(DESTINO_TXT[e.destino]) + ')</span><b>' + brl(r.sobra) + '</b></div><div class="trilho"><div class="enche" data-w="' + (r.sobra / max * 100) + '"></div></div></div>';
+        '<div class="barra' + (r.diff > 0 ? " vence" : "") + '"><div class="rot"><span>Pix: desconto de</span><b>' + brl(r.economiaPix) + " · " + pct(e.descontoPct, 1) + '</b></div><div class="trilho"><div class="enche" data-w="' + (r.economiaPix / max * 100) + '"></div></div></div>' +
+        '<div class="barra outra' + (r.diff < 0 ? " vence" : "") + '"><div class="rot"><span>Parcelando: sobra</span><b>' + brl(r.sobra) + " · " + pct(r.empatePct) + '</b></div><div class="trilho"><div class="enche" data-w="' + (r.sobra / max * 100) + '"></div></div></div>';
       card.appendChild(bx);
     }
-    card.appendChild(el("p", null, esc(P.resumo)));
+    card.appendChild(el("div", { class: "regra" }, "<small>Regra de bolso</small>" + esc(P.regra)));
+    card.appendChild(el("p", { class: "resumo" }, esc(P.resumo)));
     var s = el("div", { class: "sinais" });
     P.sinais.forEach(function (x) { s.appendChild(el("div", { class: "sinal" }, "<small>" + esc(x[0]) + "</small><b>" + esc(x[1]) + "</b>")); });
     card.appendChild(s);
@@ -570,6 +732,15 @@ if (typeof module !== "undefined") {
       rb.onclick = function () { estado.destino = "cdi"; desenhar(); };
       card.appendChild(rb);
     }
+    var sv = el("div", { class: "salvar" });
+    var bW = el("a", { class: "btn btn-ouro", href: "https://wa.me/?text=" + encodeURIComponent(resumoTexto(true)), target: "_blank", rel: "noopener" }, "Salvar no WhatsApp");
+    var bI = el("button", { class: "btn btn-linha", type: "button" }, "Salvar imagem");
+    var bC = el("button", { class: "btn btn-linha", type: "button" }, "Copiar resumo");
+    var bP = el("button", { class: "btn btn-linha", type: "button" }, NO_APP ? "Salvar PDF (abra no navegador)" : "Salvar PDF");
+    bI.onclick = abrirImagem; bC.onclick = copiarResumo; bP.onclick = salvarPDF;
+    [bW, bI, bC, bP].forEach(function (x) { sv.appendChild(x); });
+    card.appendChild(sv);
+    if (NO_APP) card.appendChild(el("p", { class: "aviso-app" }, "No navegador do Instagram, do Facebook e do TikTok o PDF não baixa. Use o WhatsApp, a imagem ou o resumo, ou toque em ⋯ e em Abrir no navegador."));
     var a = el("a", { class: "link-of", href: P.link.url, target: "_blank", rel: "noopener" }, "<span>↗</span><span>" + esc(P.link.rotulo) + "</span>");
     card.appendChild(a);
     app.appendChild(card);
@@ -591,17 +762,8 @@ if (typeof module !== "undefined") {
     paineis.regras = el("div", { class: "painel" }, painelRegras());
     for (var k in paineis) { paineis[k].classList.toggle("on", k === abaAtual); app.appendChild(paineis[k]); }
 
-    var sv = el("div", { class: "salvar" });
-    var bW = el("a", { class: "btn btn-ouro", href: "https://wa.me/?text=" + encodeURIComponent(resumoTexto(true)), target: "_blank", rel: "noopener" }, "Salvar no WhatsApp");
-    var bI = el("button", { class: "btn btn-linha", type: "button" }, "Salvar imagem");
-    var bC = el("button", { class: "btn btn-linha", type: "button" }, "Copiar resumo");
-    var bP = el("button", { class: "btn btn-linha", type: "button" }, NO_APP ? "Salvar PDF (abra no navegador)" : "Salvar PDF");
-    bI.onclick = abrirImagem; bC.onclick = copiarResumo; bP.onclick = salvarPDF;
-    [bW, bI, bC, bP].forEach(function (x) { sv.appendChild(x); });
-    app.appendChild(sv);
-    if (NO_APP) app.appendChild(el("p", { class: "aviso-app" }, "No navegador do Instagram, do Facebook e do TikTok o PDF não baixa. Use o WhatsApp, a imagem ou o resumo, ou toque em ⋯ e em Abrir no navegador."));
-    var rf = el("button", { class: "btn btn-linha", type: "button", style: "margin-top:10px" }, "Refazer a conta com outro produto");
-    rf.onclick = function () { estado = { passo: 0, temValor: null, preco: null, descontoPct: null, n: null, destino: null, modoPreco: false, prem: estado.prem }; abaAtual = "plano"; desenhar(); };
+    var rf = el("button", { class: "btn btn-linha", type: "button", style: "margin-top:18px" }, "Refazer a conta com outro produto");
+    rf.onclick = function () { estado = { passo: 0, temValor: null, preco: null, descontoPct: null, n: null, destino: null, modoPreco: false, taxaValor: null, taxaBase: estado.taxaBase, prem: estado.prem }; abaAtual = "plano"; desenhar(); };
     app.appendChild(rf);
   }
 
@@ -611,12 +773,18 @@ if (typeof module !== "undefined") {
       h += "<p>" + e.n + " parcelas de <b>" + brl(r.parcela) + "</b>, total de <b>" + brl(r.preco) + "</b>. Sem o valor na mão hoje, não tem rendimento pra calcular.</p>";
       box.innerHTML = h; return;
     }
-    h += "<p>Quanto separar hoje pra cada parcela de " + brl(r.parcela) + ", com o dinheiro " + esc(DESTINO_TXT[e.destino]) + ":</p>";
+    h += "<p>Quanto separar hoje pra cada parcela de " + brl(r.parcela) + ", com o dinheiro " + esc(destinoTxt(e)) + ":</p>";
     h += "<table><thead><tr><th>Parcela</th><th>Vence em</th><th>Separar hoje</th></tr></thead><tbody>";
     r.linhas.forEach(function (l) { h += "<tr><td>" + l.k + "ª</td><td>" + l.dias + " dias</td><td>" + brl(l.hoje) + "</td></tr>"; });
     h += "</tbody><tfoot><tr><td>Total</td><td></td><td>" + brl(r.separar) + "</td></tr></tfoot></table>";
     h += "<p style='margin-top:12px'>Preço cheio " + brl(r.preco) + " − separar hoje " + brl(r.separar) + " = <b>sobra de " + brl(r.sobra) + "</b>, ou " + pct(r.empatePct) + " do preço: é o desconto no Pix que empata.</p>";
-    if (e.destino === "cdi") h += "<p class='nota'>CDI ao mês: " + pct(taxaMensalCDI(estado.prem.cdi) * 100, 4) + ". IR de 22,5% no rendimento das parcelas que vencem em até 180 dias e de 20% nas de 181 a 360 dias. Sem IOF: nenhum resgate acontece antes de 30 dias.</p>";
+    if (e.destino === "cdi") {
+      var faixas = ["22,5% nas parcelas que vencem em até 180 dias"];
+      if (e.n > 6) faixas.push("20% nas de 181 a 360 dias");
+      if (e.n > 12) faixas.push("17,5% nas de 361 a 720 dias");
+      h += "<p class='nota'>CDI ao mês: " + pct(taxaMensalCDI(estado.prem.cdi) * 100, 4) + ". IR sobre o rendimento: " + faixas.join(", ") + ". Sem IOF: nenhum resgate acontece antes de 30 dias.</p>";
+    }
+    if (e.destino === "propria") h += "<p class='nota'>Taxa digitada: " + esc(taxaTxt(e)) + " líquido, ou " + numBR(e.taxaMes * 100, 4) + "% ao mês (" + numBR((Math.pow(1 + e.taxaMes, 12) - 1) * 100, 2) + "% ao ano), igual todo mês, sem imposto a descontar.</p>";
     if (e.destino === "poupanca") h += "<p class='nota'>Poupança ao mês: " + pct(taxaMensalPoupanca(estado.prem.tr) * 100, 4) + " (0,5% + TR), sem IR.</p>";
     if (e.destino === "parado") h += "<p class='nota'>Parado na conta, cada parcela pede o valor cheio hoje.</p>";
     h += "<div class='premissa'><label>CDI (% ao ano)<input id='pCdi' inputmode='decimal' value='" + String(estado.prem.cdi).replace(".", ",") + "'></label>" +
@@ -637,22 +805,27 @@ if (typeof module !== "undefined") {
     return "<ul class='regras'>" +
       "<li>A loja pode cobrar preço diferente conforme o prazo ou o meio de pagamento: é o que permite o desconto no Pix. <a href='" + L.preco.url + "' target='_blank' rel='noopener'>" + L.preco.rotulo + "</a></li>" +
       "<li>O CDI é a taxa de referência da renda fixa; a conta usa o último dado publicado pelo Banco Central. <a href='" + L.cdi.url + "' target='_blank' rel='noopener'>" + L.cdi.rotulo + "</a></li>" +
-      "<li>A renda fixa paga 22,5% de IR sobre o rendimento em até 180 dias e 20% de 181 a 360 dias. <a href='" + L.ir.url + "' target='_blank' rel='noopener'>" + L.ir.rotulo + "</a></li>" +
+      "<li>A renda fixa paga IR sobre o rendimento: 22,5% em até 180 dias, 20% de 181 a 360, 17,5% de 361 a 720 e 15% acima de 720. <a href='" + L.ir.url + "' target='_blank' rel='noopener'>" + L.ir.rotulo + "</a></li>" +
       "<li>O IOF só pega resgate antes de 30 dias; a 1ª parcela vence em 30. <a href='" + L.iof.url + "' target='_blank' rel='noopener'>" + L.iof.rotulo + "</a></li>" +
       "<li>Com a Selic acima de 8,5% ao ano, a poupança rende 0,5% ao mês mais a TR. <a href='" + L.poupanca.url + "' target='_blank' rel='noopener'>" + L.poupanca.rotulo + "</a> · <a href='" + L.tr.url + "' target='_blank' rel='noopener'>" + L.tr.rotulo + "</a></li>" +
       "<li>O rendimento da poupança de pessoa física não paga IR. <a href='" + L.isencao.url + "' target='_blank' rel='noopener'>" + L.isencao.rotulo + "</a></li>" +
+      "<li>Na taxa que você digita, a conta usa o número como líquido, igual todo mês: confira se ele já desconta imposto e custos.</li>" +
       "</ul><p class='nota'>A conta compara em dinheiro de hoje: quanto você precisaria separar agora pra pagar todas as parcelas em dia, contra o desconto do Pix. Não conta taxa de custódia nem mudança das taxas até a última parcela. Conteúdo educativo, não é recomendação de investimento.</p>";
   }
 
   function resumoTexto(comLinks) {
     var r = resultado, P = r.texto, e = r.entrada, t = [];
-    t.push("*Pix ou parcelado?* " + P.titulo);
-    if (r.parecer !== "F") t.push("Preço " + brl(r.preco) + " · desconto no Pix " + pct(e.descontoPct, 1) + " · " + e.n + "x · dinheiro " + DESTINO_TXT[e.destino]);
-    t.push(P.resumo);
+    t.push("*Pix ou parcelado? " + P.frase + "*");
+    if (r.parecer !== "F") {
+      t.push("Preço " + brl(r.preco) + " · desconto no Pix " + pct(e.descontoPct, 1) + " · " + e.n + "x · dinheiro " + destinoTxt(e));
+      t.push("Diferença: *" + brl(Math.abs(r.diff)) + "* (" + pct(r.diffPct) + " do preço) " + rotuloDiferenca(r) + ". Parcelando sobram " + brl(r.sobra) + " (" + pct(r.empatePct) + ").");
+    }
+    t.push("Regra de bolso: " + P.regra);
+    t.push(""); t.push(P.resumo);
     t.push(""); t.push("Plano:");
     P.plano.forEach(function (x, i) { t.push((i + 1) + ". " + x); });
     if (comLinks) { t.push(""); t.push("Regra oficial: " + P.link.rotulo + " " + P.link.url); }
-    t.push(""); t.push("Conta do canal: CDI " + pct(estado.prem.cdi) + " ao ano, IR da renda fixa por prazo, 1ª parcela em 30 dias, valores em dinheiro de hoje.");
+    t.push(""); t.push("Conta do canal: CDI " + pct(estado.prem.cdi) + " ao ano, IR da renda fixa por prazo, 1ª parcela em 30 dias, valores em dinheiro de hoje" + (e.destino === "propria" ? ", taxa digitada de " + taxaTxt(e) + " líquido" : "") + ".");
     t.push("Conteúdo educativo, não é recomendação. @codigodocapitalbr");
     return t.join("\n");
   }
@@ -677,7 +850,7 @@ if (typeof module !== "undefined") {
     if (l) linhas.push(l); return linhas;
   }
   function desenharCartao() {
-    var r = resultado, P = r.texto, e = r.entrada, W = 1080, H = 1350, M = 80;
+    var r = resultado, P = r.texto, e = r.entrada, W = 1080, H = 1350, M = 80, L = W - 2 * M;
     var c = document.createElement("canvas"); c.width = W; c.height = H; var x = c.getContext("2d");
     x.fillStyle = "#080A0D"; x.fillRect(0, 0, W, H);
     x.fillStyle = "#EAB651"; x.fillRect(0, 0, W, 10);
@@ -685,32 +858,42 @@ if (typeof module !== "undefined") {
     x.fillStyle = "#F5F1E8"; x.font = "800 30px Inter"; x.textBaseline = "middle"; x.fillText("Código do Capital", M + 104, 90);
     x.fillStyle = "#8C8C8C"; x.font = "400 26px Inter"; x.fillText("Calculadora Pix ou parcelado", M + 104, 126);
     x.textBaseline = "alphabetic";
-    var cor = { ouro: "#EAB651", cinza: "#2A2F39", vermelho: "#E05252" }[P.tom];
-    x.font = "800 28px Inter"; var sw = x.measureText(P.selo).width + 48;
-    x.fillStyle = cor; roundRect(x, M, 200, sw, 56, 28); x.fill();
-    x.fillStyle = P.tom === "cinza" ? "#F5F1E8" : "#080A0D"; x.fillText(P.selo, M + 24, 238);
-    x.fillStyle = "#F5F1E8"; x.font = "400 66px 'DM Serif Display'";
-    var y = 340; quebrar(x, P.titulo, W - 2 * M).forEach(function (l) { x.fillText(l, M, y); y += 76; });
-    y += 20;
+    var ctx = r.parecer === "F" ? brl(r.preco) + " · " + r.n + "x · sem o valor na mão"
+      : brl(r.preco) + " · " + pct(e.descontoPct, 1) + " no Pix · " + r.n + "x · " + destinoTxt(e);
+    var y = 222;
+    x.fillStyle = "#8C8C8C"; x.font = "400 28px Inter";
+    quebrar(x, ctx, L).slice(0, 2).forEach(function (l) { x.fillText(l, M, y); y += 38; });
+    y += 70;
+    x.fillStyle = P.veredito === "pix" || P.veredito === "parcelar" ? "#EAB651" : "#F5F1E8";
+    x.font = "400 84px 'DM Serif Display'";
+    quebrar(x, P.frase, L).forEach(function (l) { x.fillText(l, M, y); y += 92; });
+    y += 4; x.fillStyle = "#232832"; x.fillRect(M, y, L, 2); y += 128;
+    var num = r.parecer === "F" ? brl(r.parcela) : brl(Math.abs(r.diff)), tam = 120;
+    do { x.font = "800 " + tam + "px Inter"; tam -= 4; } while (x.measureText(num).width > L && tam > 40);
+    x.fillStyle = "#F5F1E8"; x.fillText(num, M, y); y += 56;
+    var rot = r.parecer === "F" ? "por mês, durante " + r.n + " meses" : rotuloDiferenca(r) + " · " + pct(r.diffPct) + " do preço";
+    x.fillStyle = "#D9D4C9"; x.font = "400 32px Inter";
+    quebrar(x, rot, L).slice(0, 2).forEach(function (l) { x.fillText(l, M, y); y += 42; });
+    y += 40;
     if (r.parecer !== "F") {
       var max = Math.max(r.economiaPix, r.sobra, 0.01);
-      [["No bolso pagando no Pix", r.economiaPix, "#EAB651"], ["No bolso parcelando " + e.n + "x", r.sobra, "#F5F1E8"]].forEach(function (b) {
+      [["Pix: desconto de", brl(r.economiaPix) + " · " + pct(e.descontoPct, 1), r.economiaPix, "#EAB651", r.diff > 0],
+       ["Parcelando: sobra", brl(r.sobra) + " · " + pct(r.empatePct), r.sobra, "#F5F1E8", r.diff < 0]].forEach(function (b) {
         x.fillStyle = "#D9D4C9"; x.font = "400 30px Inter"; x.fillText(b[0], M, y);
-        x.fillStyle = "#F5F1E8"; x.font = "800 34px Inter"; var v = brl(b[1]); x.fillText(v, W - M - x.measureText(v).width, y);
-        y += 22; x.fillStyle = "#1C2028"; roundRect(x, M, y, W - 2 * M, 34, 17); x.fill();
-        x.fillStyle = b[2]; roundRect(x, M, y, Math.max(34, (W - 2 * M) * b[1] / max), 34, 17); x.fill();
+        x.fillStyle = b[4] ? "#EAB651" : "#F5F1E8"; x.font = "800 32px Inter"; x.fillText(b[1], W - M - x.measureText(b[1]).width, y);
+        y += 20; x.fillStyle = "#1C2028"; roundRect(x, M, y, L, 30, 15); x.fill();
+        x.fillStyle = b[3]; roundRect(x, M, y, Math.max(30, L * b[2] / max), 30, 15); x.fill();
         y += 84;
       });
+      y -= 10;
     }
-    x.fillStyle = "#D9D4C9"; x.font = "400 32px Inter";
-    quebrar(x, P.resumo, W - 2 * M).slice(0, 6).forEach(function (l) { x.fillText(l, M, y); y += 46; });
-    y += 24; var cw = (W - 2 * M - 32) / 3;
-    P.sinais.forEach(function (s, i) {
-      var sx = M + i * (cw + 16);
-      x.strokeStyle = "#232832"; x.lineWidth = 2; roundRect(x, sx, y, cw, 140, 18); x.stroke();
-      x.fillStyle = "#8C8C8C"; x.font = "400 24px Inter"; quebrar(x, s[0], cw - 32).slice(0, 2).forEach(function (l, j) { x.fillText(l, sx + 16, y + 40 + j * 28); });
-      x.fillStyle = "#F5F1E8"; x.font = "800 34px Inter"; x.fillText(s[1], sx + 16, y + 118);
-    });
+    x.font = "700 34px Inter";
+    var linhasRegra = quebrar(x, P.regra, L - 56).slice(0, 3), hBox = 74 + linhasRegra.length * 46;
+    x.fillStyle = "#12151B"; roundRect(x, M, y, L, hBox, 18); x.fill();
+    x.fillStyle = "#EAB651"; x.fillRect(M, y, 6, hBox);
+    x.font = "800 22px Inter"; x.fillText("REGRA DE BOLSO", M + 32, y + 44);
+    x.fillStyle = "#F5F1E8"; x.font = "700 34px Inter";
+    linhasRegra.forEach(function (l, j) { x.fillText(l, M + 32, y + 92 + j * 46); });
     x.fillStyle = "#8C8C8C"; x.font = "400 22px Inter";
     x.fillText("Conta do canal: CDI " + pct(estado.prem.cdi) + " ao ano (" + PREMISSAS.cdiData + "), IR por prazo, 1ª parcela em 30 dias.", M, H - 96);
     x.fillText("Conteúdo educativo, não é recomendação.", M, H - 64);
@@ -758,54 +941,72 @@ if (typeof module !== "undefined") {
     if (l) linhas.push(l); return linhas;
   }
   function gerarPDF(jpegBin, jw, jh) {
-    var r = resultado, P = r.texto, e = r.entrada, W = 595, H = 842, M = 56, ops = [], links = [], y = H - 110;
+    var r = resultado, P = r.texto, e = r.entrada, W = 595, H = 842, M = 56, BASE = 56;
+    var paginas = [], ops, links, y;
+    function novaPagina() {
+      ops = []; links = []; paginas.push({ ops: ops, links: links });
+      ops.push("0.031 0.039 0.051 rg 0 " + (H - 84) + " " + W + " 84 re f");
+      if (jpegBin) ops.push("q 46 0 0 46 " + M + " " + (H - 65) + " cm /Im1 Do Q");
+      texto("Código do Capital", 15, "F2", "0.961 0.945 0.910", M + 58, H - 40);
+      texto("Calculadora Pix ou parcelado", 10, "F1", "0.918 0.714 0.318", M + 58, H - 56);
+      y = H - 110;
+    }
+    function cabe(h) { if (y - h < BASE) novaPagina(); }
     function texto(t, tam, fonte, cor, xx, yy) { ops.push("BT /" + fonte + " " + tam + " Tf " + cor + " rg " + xx + " " + yy + " Td " + pdfStr(t) + " Tj ET"); }
     function par(t, tam, fonte, cor, esp) {
-      quebrarPDF(t, tam, W - 2 * M).forEach(function (l) { texto(l, tam, fonte, cor, M, y); y -= tam * 1.4; });
+      quebrarPDF(t, tam, W - 2 * M).forEach(function (l) { cabe(tam * 1.4); texto(l, tam, fonte, cor, M, y); y -= tam * 1.4; });
       y -= esp || 6;
     }
     function link(rot, url) {
       quebrarPDF(rot + " - " + url, 9, W - 2 * M).forEach(function (l) {
-        texto(l, 9, "F1", "0.12 0.35 0.75", M, y); links.push([M, y - 3, W - M, y + 10, url]); y -= 13;
+        cabe(13); texto(l, 9, "F1", "0.12 0.35 0.75", M, y); links.push([M, y - 3, W - M, y + 10, url]); y -= 13;
       });
       y -= 4;
     }
-    ops.push("0.031 0.039 0.051 rg 0 " + (H - 84) + " " + W + " 84 re f");
-    if (jpegBin) ops.push("q 46 0 0 46 " + M + " " + (H - 65) + " cm /Im1 Do Q");
-    texto("Código do Capital", 15, "F2", "0.961 0.945 0.910", M + 58, H - 40);
-    texto("Calculadora Pix ou parcelado", 10, "F1", "0.918 0.714 0.318", M + 58, H - 56);
-    par(P.selo, 10, "F2", "0.55 0.40 0.10", 2);
-    par(P.titulo, 20, "F2", "0.10 0.10 0.12", 4);
-    if (r.parecer !== "F") par("Preço " + brl(r.preco) + " · desconto no Pix " + pct(e.descontoPct, 1) + " · " + e.n + "x sem juros · dinheiro " + DESTINO_TXT[e.destino], 10, "F1", "0.35 0.35 0.38", 6);
+    novaPagina();
+    par(P.frase, 22, "F2", "0.55 0.40 0.10", 4);
+    if (r.parecer !== "F") {
+      par("Preço " + brl(r.preco) + " · desconto no Pix " + pct(e.descontoPct, 1) + " · " + e.n + "x sem juros · dinheiro " + destinoTxt(e), 10, "F1", "0.35 0.35 0.38", 6);
+      par("Diferença: " + brl(Math.abs(r.diff)) + " (" + pct(r.diffPct) + " do preço) " + rotuloDiferenca(r), 13, "F2", "0.10 0.10 0.12", 2);
+      par("Pix: desconto de " + brl(r.economiaPix) + " (" + pct(e.descontoPct, 1) + ") · Parcelando: sobra de " + brl(r.sobra) + " (" + pct(r.empatePct) + ")", 11, "F1", "0.10 0.10 0.12", 6);
+    } else {
+      par(r.n + " parcelas de " + brl(r.parcela) + ", total de " + brl(r.preco), 13, "F2", "0.10 0.10 0.12", 6);
+    }
+    par("Regra de bolso: " + P.regra, 11, "F2", "0.55 0.40 0.10", 8);
     par(P.resumo, 11, "F1", "0.10 0.10 0.12", 8);
     P.sinais.forEach(function (s) { par(s[0] + ": " + s[1], 11, "F2", "0.10 0.10 0.12", 0); });
     y -= 8; par("Plano", 13, "F2", "0.10 0.10 0.12", 2);
     P.plano.forEach(function (x, i) { par((i + 1) + ". " + x, 11, "F1", "0.10 0.10 0.12", 2); });
     if (r.parecer !== "F") {
       y -= 6; par("Quanto separar hoje para cada parcela de " + brl(r.parcela), 13, "F2", "0.10 0.10 0.12", 2);
-      r.linhas.forEach(function (l) { texto(l.k + "a parcela, vence em " + l.dias + " dias", 10, "F1", "0.10 0.10 0.12", M, y); texto(brl(l.hoje), 10, "F2", "0.10 0.10 0.12", W - M - 80, y); y -= 14; });
-      texto("Total a separar hoje", 10, "F2", "0.10 0.10 0.12", M, y); texto(brl(r.separar), 10, "F2", "0.10 0.10 0.12", W - M - 80, y); y -= 22;
+      r.linhas.forEach(function (l) { cabe(14); texto(l.k + "a parcela, vence em " + l.dias + " dias", 10, "F1", "0.10 0.10 0.12", M, y); texto(brl(l.hoje), 10, "F2", "0.10 0.10 0.12", W - M - 80, y); y -= 14; });
+      cabe(22); texto("Total a separar hoje", 10, "F2", "0.10 0.10 0.12", M, y); texto(brl(r.separar), 10, "F2", "0.10 0.10 0.12", W - M - 80, y); y -= 22;
     }
     par("Regras e fontes oficiais", 13, "F2", "0.10 0.10 0.12", 2);
     ["cdi", "ir", "iof", "poupanca", "tr", "isencao", "preco"].forEach(function (k) { link(LINKS[k].rotulo, LINKS[k].url); });
     y -= 4;
-    par("Conta do canal: CDI " + pct(estado.prem.cdi) + " ao ano (" + PREMISSAS.cdiData + "), TR " + pct(estado.prem.tr, 4) + " ao mês, IR da renda fixa por prazo, 1a parcela em 30 dias, sem IOF e sem taxa de custódia, taxas iguais até a última parcela, valores em dinheiro de hoje.", 8, "F1", "0.40 0.40 0.42", 2);
+    par("Conta do canal: CDI " + pct(estado.prem.cdi) + " ao ano (" + PREMISSAS.cdiData + "), TR " + pct(estado.prem.tr, 4) + " ao mês, IR da renda fixa por prazo (22,5% a 15%), 1a parcela em 30 dias, sem IOF e sem taxa de custódia, taxas iguais até a última parcela, valores em dinheiro de hoje" + (e.destino === "propria" ? ", taxa digitada de " + taxaTxt(e) + " usada como líquida" : "") + ".", 8, "F1", "0.40 0.40 0.42", 2);
     par("Conteúdo educativo, não é recomendação de investimento. Rentabilidade passada não garante rentabilidade futura. @codigodocapitalbr", 8, "F2", "0.40 0.40 0.42", 0);
 
-    var conteudo = ops.join("\n");
-    var objs = [];
+    /* objetos: 1 catálogo, 2 páginas, 3 e 4 fontes, 5 logo; depois, por página: página, conteúdo e links */
+    var objs = [], kids = [], prox = 6;
     objs[1] = "<< /Type /Catalog /Pages 2 0 R >>";
-    objs[2] = "<< /Type /Pages /Kids [3 0 R] /Count 1 >>";
-    var annots = links.map(function (_, i) { return (8 + i) + " 0 R"; }).join(" ");
-    objs[3] = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + W + " " + H + "] /Resources << /Font << /F1 4 0 R /F2 5 0 R >>" +
-      (jpegBin ? " /XObject << /Im1 7 0 R >>" : "") + " >> /Contents 6 0 R" + (links.length ? " /Annots [" + annots + "]" : "") + " >>";
-    objs[4] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>";
-    objs[5] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>";
-    objs[6] = "<< /Length " + conteudo.length + " >>\nstream\n" + conteudo + "\nendstream";
-    objs[7] = jpegBin ? "<< /Type /XObject /Subtype /Image /Width " + jw + " /Height " + jh + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + jpegBin.length + " >>\nstream\n" + jpegBin + "\nendstream" : "<< >>";
-    links.forEach(function (l, i) {
-      objs[8 + i] = "<< /Type /Annot /Subtype /Link /Rect [" + l[0] + " " + l[1] + " " + l[2] + " " + l[3] + "] /Border [0 0 0] /A << /S /URI /URI " + pdfStr(l[4]) + " >> >>";
+    objs[3] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>";
+    objs[4] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>";
+    objs[5] = jpegBin ? "<< /Type /XObject /Subtype /Image /Width " + jw + " /Height " + jh + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + jpegBin.length + " >>\nstream\n" + jpegBin + "\nendstream" : "<< >>";
+    paginas.forEach(function (pg) {
+      var idPag = prox++, idCont = prox++, ids = [];
+      pg.links.forEach(function (l) {
+        var id = prox++; ids.push(id + " 0 R");
+        objs[id] = "<< /Type /Annot /Subtype /Link /Rect [" + l[0] + " " + l[1] + " " + l[2] + " " + l[3] + "] /Border [0 0 0] /A << /S /URI /URI " + pdfStr(l[4]) + " >> >>";
+      });
+      var conteudo = pg.ops.join("\n");
+      objs[idCont] = "<< /Length " + conteudo.length + " >>\nstream\n" + conteudo + "\nendstream";
+      objs[idPag] = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + W + " " + H + "] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>" +
+        (jpegBin ? " /XObject << /Im1 5 0 R >>" : "") + " >> /Contents " + idCont + " 0 R" + (ids.length ? " /Annots [" + ids.join(" ") + "]" : "") + " >>";
+      kids.push(idPag + " 0 R");
     });
+    objs[2] = "<< /Type /Pages /Kids [" + kids.join(" ") + "] /Count " + kids.length + " >>";
     var out = "%PDF-1.4\n%âãÏÓ\n", offs = [];
     for (var i = 1; i < objs.length; i++) { offs[i] = out.length; out += i + " 0 obj\n" + objs[i] + "\nendobj\n"; }
     var xref = out.length;
